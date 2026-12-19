@@ -35,8 +35,9 @@
             la vigilancia del fraccionamiento, y quién está de guardia en este momento.
         </p>
 
-        <x-palette-receipt.tarjeta class="mt-6">
-            <x-palette-receipt.rotulo>En este momento</x-palette-receipt.rotulo>
+        <x-palette-receipt.tarjeta class="mt-6" data-en-este-momento>
+            {{-- La hora es la del acceso, no la del aparato de quien mira, y sale del servidor al cargar la página. --}}
+            <x-palette-receipt.rotulo>En este momento · {{ $momento->format('H:i') }} h</x-palette-receipt.rotulo>
 
             @if ($deGuardia !== null)
                 <div class="mt-5 flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-7 sm:text-left">
@@ -63,44 +64,49 @@
                     Directiva.
                 </p>
             @endif
-
-            {{--
-                La hora de consulta es el reloj del propio lector, así que no
-                revela nada del rol; lo que hace es que la página no se lea como
-                si estuviera rancia.
-            --}}
-            <p class="mt-5 border-t border-dashed border-linea pt-4 text-[0.8125rem] text-grafito/65">
-                Consultado el {{ $momento->translatedFormat('l j \d\e F \d\e Y, H:i') }} h. Actualiza la página para
-                volver a verificarlo.
-            </p>
         </x-palette-receipt.tarjeta>
     </x-palette-receipt.seccion>
 
-    <x-palette-receipt.seccion rotulo="Los vigilantes" titulo="Quiénes están y cuándo les toca" :lectura="false">
-        <p class="max-w-(--container-lectura) text-grafito/85">
+    <x-palette-receipt.seccion rotulo="Los vigilantes" titulo="Quiénes están y cuándo les toca">
+        <p class="text-grafito/85">
             Entre todos se cubre la semana completa, sin horas descubiertas.
         </p>
 
-        <ul class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-            @foreach ($vigilantes as $vigilante)
-                <li class="text-center">
-                    <x-vigilancia.retrato :vigilante="$vigilante" class="aspect-square w-full text-2xl" />
+        @php
+            // Hasta cuatro por renglón, y si no caben en uno se reparten parejo:
+            // cinco son tres y dos, seis son tres y tres, siete son cuatro y tres.
+            $renglones = (int) ceil(count($vigilantes) / 4);
+            $columnas = max(1, (int) ceil(count($vigilantes) / max(1, $renglones)));
+        @endphp
+        {{--
+            Cada foto mide un cuarto del ancho, haya las que haya, y el renglón
+            que trae menos se centra: así cinco son tres y dos sin que las del
+            renglón corto salgan más grandes. `100cqw` es el ancho de este
+            contenedor, porque el `<ul>` se angosta según las columnas.
+        --}}
+        <div class="@container mt-6">
+            <ul class="mx-auto flex flex-wrap justify-center gap-4 md:max-w-[calc(var(--columnas)*(100cqw-3.75rem)/4+(var(--columnas)-1)*1.25rem)] md:gap-5"
+                style="--columnas: {{ $columnas }}">
+                @foreach ($vigilantes as $vigilante)
+                    <li class="w-[calc((100%-1rem)/2)] text-center md:w-[calc((100cqw-3.75rem)/4)]">
+                        <x-vigilancia.retrato :vigilante="$vigilante" class="aspect-square w-full text-2xl" />
 
-                    <p class="mt-3.5 font-semibold text-tinta">{{ $vigilante->nombre }}</p>
-                    @if (filled($vigilante->cargo))
-                        <p class="mt-0.5 text-sm font-medium text-grafito">{{ $vigilante->cargo }}</p>
-                    @endif
-                    <p class="cifra mt-1 text-[0.6875rem] uppercase tracking-[0.1em] text-grafito/65">
-                        {{ $vigilante->etiqueta }}
-                    </p>
+                        <p class="mt-3.5 font-semibold text-tinta">{{ $vigilante->nombre }}</p>
+                        @if (filled($vigilante->cargo))
+                            <p class="mt-0.5 text-sm font-medium text-grafito">{{ $vigilante->cargo }}</p>
+                        @endif
+                        <p class="cifra mt-1 text-[0.6875rem] uppercase tracking-[0.1em] text-grafito/65">
+                            {{ $vigilante->etiqueta }}
+                        </p>
 
-                    @if ($vigilante->incorporacion() !== null)
-                        {{-- En un solo renglón: partido, el salto de línea se cuela a media frase. --}}
-                        <p class="mt-2 text-xs text-grafito/60">Se incorporó el {{ $vigilante->incorporacion()->translatedFormat('j \d\e F \d\e Y') }}.</p>
-                    @endif
-                </li>
-            @endforeach
-        </ul>
+                        @if ($vigilante->incorporacion() !== null)
+                            {{-- En un solo renglón: partido, el salto de línea se cuela a media frase. --}}
+                            <p class="mt-2 text-xs text-grafito/60">Se incorporó el {{ $vigilante->incorporacion()->translatedFormat('j \d\e F \d\e Y') }}.</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
     </x-palette-receipt.seccion>
 
     <x-palette-receipt.seccion rotulo="Comentarios" titulo="Quedamos atentos">

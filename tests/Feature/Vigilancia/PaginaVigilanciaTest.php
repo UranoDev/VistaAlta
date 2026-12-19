@@ -76,6 +76,14 @@ class PaginaVigilanciaTest extends TestCase
             ->assertSee('Quién cuida Vista Alta', escape: false);
     }
 
+    public function test_en_este_momento_lleva_la_hora_del_acceso_en_24_horas(): void
+    {
+        $this->get(route('vigilancia'))
+            ->assertSee('En este momento · 10:37 h', escape: false)
+            ->assertDontSee('Consultado el')
+            ->assertDontSee('Actualiza la página');
+    }
+
     public function test_muestra_el_cargo_solo_a_quien_lo_tiene(): void
     {
         $this->get(route('vigilancia'))->assertDontSee('Jefe de vigilancia');

@@ -67,3 +67,44 @@ window.addEventListener('pageshow', () => {
         boton.disabled = false;
     });
 });
+
+/*
+ * «En este momento» de /vigilancia: cada minuto vuelve a pedir la página y
+ * cambia solo la tarjeta, para que la hora y quien está de guardia no se queden
+ * viejos en una pestaña abierta.
+ *
+ * El cálculo sigue siendo del servidor: aquí no hay horarios ni reloj propio,
+ * y por lo tanto nada que el visitante no viera ya al recargar. Sin este
+ * script, o si una petición falla, la tarjeta se queda como llegó.
+ */
+document.querySelectorAll('[data-en-este-momento]').forEach((tarjeta) => {
+    const actualizar = async () => {
+        if (document.hidden) {
+            return;
+        }
+
+        try {
+            const respuesta = await fetch(window.location.href, { headers: { Accept: 'text/html' }, cache: 'no-store' });
+
+            if (!respuesta.ok) {
+                return;
+            }
+
+            const documento = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+            const nueva = documento.querySelector('[data-en-este-momento]');
+
+            if (nueva !== null && nueva.innerHTML !== tarjeta.innerHTML) {
+                tarjeta.innerHTML = nueva.innerHTML;
+            }
+        } catch {
+            // Sin red, se queda la última lectura.
+        }
+    };
+
+    window.setInterval(actualizar, 60_000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            actualizar();
+        }
+    });
+});

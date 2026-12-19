@@ -107,7 +107,7 @@
             cuando deje de ser noticia.
         --}}
         <x-palette-receipt.nota class="mt-6 max-w-(--container-lectura)">
-            Eduardo ya no forma parte del equipo de vigilancia. El turno de domingo lo cubre Alberto H.
+            Eduardo ya no forma parte del equipo de vigilancia. El turno de domingo lo cubre Mario.
         </x-palette-receipt.nota>
     </x-palette-receipt.seccion>
 

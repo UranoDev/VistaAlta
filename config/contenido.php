@@ -162,8 +162,8 @@ return [
      * Las cuatro personas de abajo cubren la semana completa sin hueco y sin
      * traslape, con cinco turnos entre todas. Las costuras que hay que respetar
      * al editarlos son sábado 22:00 → domingo 06:00, domingo 06:00 → lunes
-     * 06:00, y el martes por la noche, que es el descanso de Hugo y lo cubre
-     * Alberto H. — ahí `dias` de los dos tiene que cuadrar o la noche del
+     * 06:00, y las noches del martes y del jueves, que son los descansos de Hugo y
+     * los cubre Mario — ahí `dias` de los dos tiene que cuadrar o la noche del
      * martes queda descubierta o con dos personas. El domingo es una sola
      * pieza: estuvo partido en dos mientras hubo dos personas cubriéndolo.
      */
@@ -249,27 +249,27 @@ return [
                 'etiqueta' => 'Turno de noche',
                 'foto' => 'hugo.jpeg',
                 'desde' => null,
-                // Entra de lunes a sábado menos el martes, que descansa, y sale
-                // al día siguiente. El domingo a la 01:00 quien está es el que
-                // entró el sábado.
+                // Entra lunes, miércoles, viernes y sábado, y sale al día
+                // siguiente; martes y jueves descansa. El domingo a la 01:00
+                // quien está es el que entró el sábado.
                 'turnos' => [
-                    ['dias' => [1, 3, 4, 5, 6], 'entra' => '22:00', 'sale' => '06:00'],
+                    ['dias' => [1, 3, 5, 6], 'entra' => '22:00', 'sale' => '06:00'],
                 ],
             ],
 
             [
-                'nombre' => 'Alberto H.',
-                'etiqueta' => 'Domingo y noche del martes',
-                'foto' => 'alberto.jpeg',
-                'desde' => '2026-09-20',
-                // Dos turnos, y por eso la etiqueta nombra los dos días. El
+                'nombre' => 'Mario',
+                'etiqueta' => 'Domingo y noche del martes y jueves',
+                'foto' => 'mario.jpeg',
+                'desde' => null,
+                // Dos turnos, y por eso la etiqueta nombra los días. El
                 // domingo corrido: entra a las 06:00 y entrega el lunes a la
                 // misma hora, cuando llega el turno de mañana —`entra` y `sale`
-                // iguales son 24 horas seguidas—. Y la noche del martes, que es
-                // el descanso de Hugo.
+                // iguales son 24 horas seguidas—. Y las noches del martes y del
+                // jueves, que son los descansos de Hugo.
                 'turnos' => [
                     ['dias' => [7], 'entra' => '06:00', 'sale' => '06:00'],
-                    ['dias' => [2], 'entra' => '22:00', 'sale' => '06:00'],
+                    ['dias' => [2, 4], 'entra' => '22:00', 'sale' => '06:00'],
                 ],
             ],
 

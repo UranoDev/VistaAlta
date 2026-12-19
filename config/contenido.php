@@ -145,6 +145,8 @@ return [
      *
      * - `nombre`   — nombre de pila e inicial: «Ernesto S.».
      * - `etiqueta` — el rótulo del turno tal como se lee en la tarjeta.
+     * - `cargo`    — opcional. El puesto, si la persona tiene uno: «Jefe de
+     *                vigilancia». Se lee en la tarjeta, aparte del rótulo del turno.
      * - `foto`     — archivo dentro de `public/img/vigilantes/`. Con `null` la
      *                tarjeta se dibuja con las iniciales, y es una opción
      *                legítima y definitiva: quien no quiera que se publique su
@@ -236,6 +238,7 @@ return [
 
             [
                 'nombre' => 'Gabo',
+                'cargo' => 'Jefe de vigilancia',
                 'etiqueta' => 'Turno de tarde',
                 'foto' => 'gabo.jpeg',
                 'desde' => null,

@@ -76,6 +76,15 @@ class PaginaVigilanciaTest extends TestCase
             ->assertSee('Quién cuida Vista Alta', escape: false);
     }
 
+    public function test_muestra_el_cargo_solo_a_quien_lo_tiene(): void
+    {
+        $this->get(route('vigilancia'))->assertDontSee('Jefe de vigilancia');
+
+        config(['contenido.vigilancia.vigilantes.0.cargo' => 'Jefe de vigilancia']);
+
+        $this->get(route('vigilancia'))->assertSee('Jefe de vigilancia');
+    }
+
     public function test_muestra_a_los_cuatro_con_su_rotulo_de_turno(): void
     {
         $respuesta = $this->get(route('vigilancia'));

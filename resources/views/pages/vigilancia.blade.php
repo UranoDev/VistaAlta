@@ -87,6 +87,9 @@
                     <x-vigilancia.retrato :vigilante="$vigilante" class="aspect-square w-full text-2xl" />
 
                     <p class="mt-3.5 font-semibold text-tinta">{{ $vigilante->nombre }}</p>
+                    @if (filled($vigilante->cargo))
+                        <p class="mt-0.5 text-sm font-medium text-grafito">{{ $vigilante->cargo }}</p>
+                    @endif
                     <p class="cifra mt-1 text-[0.6875rem] uppercase tracking-[0.1em] text-grafito/65">
                         {{ $vigilante->etiqueta }}
                     </p>
@@ -98,17 +101,6 @@
                 </li>
             @endforeach
         </ul>
-
-        {{--
-            Quien se va se nombra una vez y sin motivo. Al colono le sirve saber
-            que si ve a Eduardo en el acceso no está de guardia; por qué dejó de
-            estar es su situación laboral, y eso no se publica en el sitio de su
-            lugar de trabajo (ver `config/contenido.php`). Este renglón se retira
-            cuando deje de ser noticia.
-        --}}
-        <x-palette-receipt.nota class="mt-6 max-w-(--container-lectura)">
-            Eduardo ya no forma parte del equipo de vigilancia. El turno de domingo lo cubre Mario.
-        </x-palette-receipt.nota>
     </x-palette-receipt.seccion>
 
     <x-palette-receipt.seccion rotulo="Comentarios" titulo="Quedamos atentos">

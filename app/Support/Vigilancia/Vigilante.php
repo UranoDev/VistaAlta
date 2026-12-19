@@ -34,6 +34,7 @@ final readonly class Vigilante
      * @param  string|null  $foto  Archivo dentro de `public/img/vigilantes/`, o `null` para el monograma.
      * @param  string|null  $desde  Fecha de incorporación, `AAAA-MM-DD`, cuando valga la pena decirla.
      * @param  list<Turno>  $turnos
+     * @param  string|null  $cargo  Puesto, si tiene uno —«Jefe de vigilancia»—. Se lee en la tarjeta, aparte del turno.
      */
     public function __construct(
         public string $nombre,
@@ -41,10 +42,11 @@ final readonly class Vigilante
         public ?string $foto,
         public ?string $desde,
         public array $turnos,
+        public ?string $cargo = null,
     ) {}
 
     /**
-     * @param  array{nombre: string, etiqueta: string, foto?: string|null, desde?: string|null, turnos: list<array{dias: list<int>, entra: string, sale: string}>}  $vigilante
+     * @param  array{nombre: string, etiqueta: string, foto?: string|null, desde?: string|null, cargo?: string|null, turnos: list<array{dias: list<int>, entra: string, sale: string}>}  $vigilante
      */
     public static function desdeArreglo(array $vigilante): self
     {
@@ -54,6 +56,7 @@ final readonly class Vigilante
             foto: $vigilante['foto'] ?? null,
             desde: $vigilante['desde'] ?? null,
             turnos: array_map(Turno::desdeArreglo(...), $vigilante['turnos']),
+            cargo: $vigilante['cargo'] ?? null,
         );
     }
 
@@ -88,7 +91,7 @@ final readonly class Vigilante
      */
     public function conEtiqueta(string $etiqueta): self
     {
-        return new self($this->nombre, $etiqueta, $this->foto, $this->desde, $this->turnos);
+        return new self($this->nombre, $etiqueta, $this->foto, $this->desde, $this->turnos, $this->cargo);
     }
 
     public function tieneFoto(): bool

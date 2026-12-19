@@ -12,11 +12,10 @@
 
     Tres decisiones de redacción que no se deshacen sin volver a tomarlas:
 
-    1. **El trámite se publica como trámite, no como hecho.** Lo único
-       consumado es la autorización del nombre; el acta, el RFC y la cuenta
-       todavía no. El sello dice «Nombre autorizado» y no «Registrada», y cada
-       paso trae su estado. Si alguien cambia esto por un «ya quedó», la página
-       promete algo que no ocurrió.
+    1. **El trámite se publica como trámite, no como hecho.** Cada paso trae
+       su estado, y el sello dice «Nombre autorizado» y no «Registrada» mientras
+       falten la Firma Electrónica y la cuenta. Si alguien cambia esto por un
+       «ya quedó», la página promete algo que no ocurrió.
 
     2. **El Comité de Vigilancia va primero.** Es el contrapeso: leerlo antes
        que a quien supervisa es el orden que le da sentido. De paso aclara que
@@ -60,8 +59,8 @@
                 autorizaron el nombre, y quedó como <strong class="font-semibold text-tinta">{{ $razonSocial }}</strong>.
             </p>
             <p>
-                Lo que sigue es firmar ante notario el acta constitutiva (tenemos cita en notaría para octubre) y
-                sacar el RFC (estamos en espera de que nos asignen fecha). Con eso en la mano abrimos la cuenta bancaria, y de ahí en adelante el dinero del
+                En octubre se firmó ante notario el acta constitutiva y en noviembre se obtuvo el RFC. Lo que sigue es
+                la Firma Electrónica y, después, abrir la cuenta bancaria: de ahí en adelante el dinero del
                 fraccionamiento va a estar a nombre de la asociación.
             </p>
         </div>
@@ -75,7 +74,7 @@
             --}}
             <div class="flex flex-col items-center gap-3 border-b border-dashed border-linea pb-6 text-center">
                 <p class="cifra text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-grafito/60">
-                    La asociación se va a llamar
+                    Ya estamos registrados como
                 </p>
 
                 <p class="text-balance text-[clamp(1.875rem,7vw,2.875rem)] font-bold leading-[1.05] tracking-[-0.03em] text-tinta">

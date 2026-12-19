@@ -182,28 +182,22 @@ return [
          * Descansos, vacaciones, incapacidades: quién cubre los turnos de quien
          * falta unos días.
          *
-         * ## Va en el `.env` y no aquí, a propósito
+         * ## Viaja por git, y el repositorio es público
          *
-         * Este archivo está en un repositorio público cuyo historial no se puede
-         * depurar. Unas fechas de ausencia son la situación laboral de una
-         * persona identificada, y saber cuándo el acceso queda con otra persona
-         * es parte del rol que la página se niega a imprimir. Por eso lo único
-         * que se versiona es esta lectura y la plantilla de `.env.example`, y el
-         * dato vive en el `.env` de cada máquina, igual que las fotos viven en
-         * el servidor y no en git.
-         *
-         * Como no se versiona, cambiarlo en producción no pide un despliegue:
-         * se edita el `.env` del servidor y se corre `php artisan optimize`.
+         * Se edita aquí, se comitea y se despliega como todo lo demás. Pero el
+         * historial no se puede depurar: unas fechas de ausencia son la
+         * situación laboral de una persona identificada, y saber cuándo el
+         * acceso queda con otra persona es parte del rol que la página se
+         * niega a imprimir. Lo que se comitea aquí queda publicado para
+         * siempre, aunque después se borre.
          *
          * ## Cómo se llena
          *
-         * Una lista JSON en una sola línea, con comillas simples por fuera. Vacío
-         * o ausente significa que nadie falta.
+         * Una lista de arreglos. Vacía significa que nadie falta.
          *
-         *     VIGILANCIA_SUPLENCIAS='[{"ausente":"Ernesto S.","cubre":"Luis M.","desde":"2026-03-02","dias":14}]'
+         *     ['ausente' => 'Ernesto S.', 'cubre' => 'Luis M.', 'desde' => '2026-03-02', 'dias' => 14],
          *
-         * (Los nombres y las fechas de ese ejemplo están inventados a propósito:
-         * poner aquí una ausencia de verdad la dejaría en el historial público.)
+         * (Los nombres y las fechas de ese ejemplo están inventados a propósito.)
          *
          * - `ausente` — el nombre tal como está en `vigilantes`.
          * - `cubre`   — quien lo suple, también tal como está en `vigilantes`. Si
@@ -222,7 +216,9 @@ return [
          * Una vencida no hace nada, pero conviene quitarla: es configuración que
          * ya no dice nada cierto.
          */
-        'suplencias' => env('VIGILANCIA_SUPLENCIAS'),
+        'suplencias' => [
+            // ['ausente' => 'Hugo', 'cubre' => 'Mario', 'desde' => '2026-01-05', 'dias' => 7],
+        ],
 
         'vigilantes' => [
 
@@ -361,15 +357,13 @@ return [
         'razon_social' => 'Fraccionamiento Vista Alta',
 
         /*
-         * El trámite de constitución, en orden. La página lo publica tal cual,
-         * así que mientras el paso 2 diga `sigue` el sitio está afirmando que
-         * la firma todavía no ocurre: al firmarse hay que mover el estado aquí,
-         * o la página empieza a mentir.
+         * El trámite de constitución, en orden. La página lo publica tal cual:
+         * cada paso dice su `estado` (`listo`, `sigue` o `falta`), así que al
+         * avanzar el trámite hay que moverlo aquí, o la página empieza a mentir.
          *
-         * El detalle del paso 2 nombra un mes. Es deliberado —es la cita que ya
-         * está agendada— y es lo primero que se echa a perder: cuando pase
-         * octubre, este renglón se cambia, y si para entonces ya se firmó, lo
-         * que se mueve es el `estado`.
+         * `rotulo` es opcional y reemplaza al texto del chip: en los pasos
+         * hechos dice en qué mes ocurrieron, y en el que está en curso, el mes
+         * en que se espera.
          */
         'tramite' => [
 
@@ -381,20 +375,27 @@ return [
 
             [
                 'titulo' => 'Firma del acta constitutiva',
-                'detalle' => 'Se deberá hacer ante Notario Público. Tenemos cita en notaría para octubre.',
-                'estado' => 'sigue',
+                'detalle' => 'Se firmó ante Notario Público.',
+                'estado' => 'listo',
                 'rotulo' => 'Octubre',
             ],
 
             [
                 'titulo' => 'RFC de la asociación',
-                'detalle' => 'Se tramita una vez firmada el acta. Estamos en espera de que nos asignen fecha',
+                'detalle' => 'Se tramitó una vez firmada el acta.',
+                'estado' => 'listo',
+                'rotulo' => 'Noviembre',
+            ],
+
+            [
+                'titulo' => 'Obtención de la Firma Electrónica',
+                'detalle' => 'Se tramita una vez obtenido el RFC.',
                 'estado' => 'falta',
             ],
 
             [
                 'titulo' => 'Cuenta bancaria del fraccionamiento',
-                'detalle' => 'Es el último paso una vez teniendo el RFC',
+                'detalle' => 'Es el último paso del trámite.',
                 'estado' => 'falta',
             ],
 

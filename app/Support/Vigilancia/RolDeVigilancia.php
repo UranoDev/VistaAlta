@@ -62,9 +62,9 @@ final class RolDeVigilancia
     }
 
     /**
-     * Las suplencias vienen del `.env` y no de `config/contenido.php`: son unas
-     * fechas de ausencia, el repositorio es público y su historial no se depura.
-     * Por eso llegan como texto JSON; en las pruebas llegan ya como arreglo.
+     * Las suplencias vienen de `config/contenido.php`, ya como arreglo. Se sigue
+     * aceptando un texto JSON, que es lo que traían del `.env` y lo que usan
+     * algunas pruebas.
      *
      * Un valor que no se puede leer se reporta y se ignora, y el rol sale sin
      * suplencias. Es la opción menos mala: tumbar `/vigilancia` por un error de
@@ -97,7 +97,7 @@ final class RolDeVigilancia
 
         if (! $legible || ! is_array($configuradas)) {
             report(new InvalidArgumentException(
-                'VIGILANCIA_SUPLENCIAS no es un JSON válido: se ignora y el rol sale sin suplencias.'
+                'Las suplencias de config/contenido.php no se pueden leer: se ignoran y el rol sale sin suplencias.'
             ));
 
             return [];

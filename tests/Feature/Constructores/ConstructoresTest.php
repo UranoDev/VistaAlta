@@ -12,7 +12,10 @@ use App\Mail\AvisoDeSabados;
 use App\Mail\ConfirmacionDeRegistro;
 use App\Models\Ajuste;
 use App\Models\AutorizacionDeSabado;
+use App\Models\Feriado;
 use App\Models\User;
+use App\Support\CalendarioDeFeriados;
+use App\Support\Feriados;
 use App\Support\Otp\ArrayOtpSender;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -206,13 +209,13 @@ class ConstructoresTest extends TestCase
         $this->assertSame(0, $c->autorizaciones()->count());
     }
 
-    public function test_un_sabado_opcional_se_permite_y_no_se_repite(): void
+    public function test_un_sabado_se_permite_y_no_se_repite(): void
     {
         $c = User::factory()->constructor()->create();
         $this->actingAs($c, 'constructores');
 
-        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertRedirect('/constructores');
-        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-03-20', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertRedirect('/constructores');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-03-20', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
     }
 
     public function test_el_formulario_no_ofrece_feriados_obligatorios(): void
@@ -522,6 +525,84 @@ class ConstructoresTest extends TestCase
         $this->assertSame(0, AutorizacionDeSabado::query()->vigentes()->count());
         $this->get('/constructores/solicitudes')->assertOk()->assertDontSee($constructor->nombreCompleto());
         $this->assertModelExists($solicitud);
+    }
+
+    public function test_el_calendario_de_maquinaria_no_ofrece_feriados_ni_dias_ya_pedidos(): void
+    {
+        $constructor = User::factory()->constructor()->create();
+        $constructor->autorizaciones()->create(['fecha' => '2027-02-03', 'tipo' => 'maquinaria']);
+        $this->actingAs($constructor, 'constructores');
+
+        $vista = $this->get('/constructores/maquinaria')->assertOk()->assertSee('data-calendario', false);
+        $dias = $vista->viewData('dias');
+
+        $this->assertArrayHasKey('2027-02-02', $dias);
+        $this->assertArrayNotHasKey('2027-02-01', $dias);
+        $this->assertArrayNotHasKey('2027-02-03', $dias);
+        $this->assertContains('2027-02-01', $vista->viewData('feriados'));
+    }
+
+    public function test_maquinaria_abre_con_el_dia_siguiente_elegido(): void
+    {
+        $this->actingAs(User::factory()->constructor()->create(), 'constructores');
+
+        // Martes 12 a las 20:00 en México, que en UTC ya es miércoles.
+        $this->travelTo('2027-01-13 02:00:00');
+        $this->assertSame('2027-01-13', $this->get('/constructores/maquinaria')->viewData('elegida'));
+
+        // Si mañana no se puede pedir, el siguiente que sí.
+        $this->travelTo('2027-01-29 18:00:00');
+        $this->assertSame('2027-02-02', $this->get('/constructores/maquinaria')->viewData('elegida'));
+    }
+
+    public function test_el_permiso_de_trabajo_abre_con_el_primer_dia_disponible(): void
+    {
+        $constructor = User::factory()->constructor()->create();
+        $this->actingAs($constructor, 'constructores');
+        $this->travelTo('2027-01-07 18:00:00');
+
+        $this->assertSame('2027-01-09', $this->get('/constructores/solicitar')->viewData('elegida'));
+
+        // Uno ya pedido no se vuelve a ofrecer.
+        $constructor->autorizaciones()->create(['fecha' => '2027-01-09', 'condiciones_aceptadas_en' => now()]);
+        $this->assertSame('2027-01-16', $this->get('/constructores/solicitar')->viewData('elegida'));
+    }
+
+    public function test_las_reglas_marcan_los_obligatorios_de_cualquier_ano(): void
+    {
+        $de2028 = CalendarioDeFeriados::de(2028);
+
+        foreach (['2028-04-14', '2028-04-15', '2028-05-10', '2028-11-02', '2028-12-24', '2028-12-31', '2028-02-07'] as $fecha) {
+            $this->assertTrue($de2028[$fecha][1] ?? false, $fecha);
+        }
+
+        $this->assertFalse($de2028['2028-04-13'][1]);
+        $this->assertArrayHasKey('2030-10-01', CalendarioDeFeriados::de(2030));
+    }
+
+    public function test_configuracion_genera_dias_y_respeta_los_movidos_a_obligatorios(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $reyes = Feriado::query()->whereDate('fecha', '2027-01-06')->sole();
+
+        $pantalla = Livewire::test(Configuracion::class)
+            ->call('moverFeriado', $reyes->id, true)
+            ->set('anio', 2027)->call('generarFeriados')
+            ->set('anio', 2028)->call('generarFeriados');
+
+        $this->assertTrue($reyes->fresh()->obligatorio);
+        // Actualizar un año no borra ni duplica sus días.
+        $this->assertSame(count(CalendarioDeFeriados::de(2027)), Feriado::query()->whereYear('fecha', 2027)->count());
+        $this->assertTrue(Feriados::esObligatorio($reyes->fecha));
+        $this->assertSame(2028, Feriados::ultimoAnio());
+
+        $pantalla->call('moverFeriado', $reyes->id, false);
+        $this->assertFalse($reyes->fresh()->obligatorio);
+
+        // Uno obligatorio por regla no se puede hacer opcional.
+        $navidad = Feriado::query()->whereDate('fecha', '2027-12-25')->sole();
+        $pantalla->call('moverFeriado', $navidad->id, false);
+        $this->assertTrue($navidad->fresh()->obligatorio);
     }
 
     public function test_cerrar_sesion(): void

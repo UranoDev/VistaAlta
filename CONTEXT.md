@@ -343,6 +343,9 @@ _Avoid_: Permiso abierto (cada solicitud es de un solo día)
 Día de descanso obligatorio (art. 74 de la Ley Federal del Trabajo) en el que el
 fraccionamiento no admite ninguna actividad de obra: ni trabajadores, ni entrega de
 material, ni ingreso de maquinaria. Los **feriados opcionales** se listan en
-`/constructores`, pero no cierran la obra. La lista de 2027 vive en `App\Support\Feriados`.
+`/constructores`, pero no cierran la obra. Se generan por año en
+**Configuración** (tabla `feriados`, reglas en `App\Support\CalendarioDeFeriados`); ahí un
+opcional puede pasarse a obligatorio. Por regla del fraccionamiento también son obligatorios
+Viernes Santo, Sábado Santo, Día de las Madres, 2 de noviembre, 24 y 31 de diciembre.
 La Administración también puede pedirla desde el panel a nombre de un Constructor ya
 registrado; queda anotado quién la capturó y al Constructor le llega un correo.

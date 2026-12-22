@@ -15,9 +15,13 @@
                     <div class="space-y-1.5">
                         <label for="fecha" class="block text-sm font-semibold">Día que pides *</label>
                         @if ($deMaquinaria)
-                            <input type="date" id="fecha" name="fecha" required value="{{ old('fecha', $elegida) }}"
-                                   min="{{ array_key_first($dias) }}" max="{{ array_key_last($dias) }}"
-                                   class="block w-full border bg-papel-alto px-3 py-2.5 text-base {{ $errors->has('fecha') ? 'border-sello' : 'border-linea' }}">
+                            {{-- Sin script queda el campo de fecha del navegador; con él, un calendario
+                                 que solo deja tocar los días que se pueden pedir. --}}
+                            <div data-calendario data-dias="{{ json_encode(array_keys($dias)) }}" data-feriados="{{ json_encode($feriados) }}">
+                                <input type="date" id="fecha" name="fecha" required value="{{ old('fecha', $elegida) }}"
+                                       min="{{ array_key_first($dias) }}" max="{{ array_key_last($dias) }}"
+                                       class="block w-full border bg-papel-alto px-3 py-2.5 text-base {{ $errors->has('fecha') ? 'border-sello' : 'border-linea' }}">
+                            </div>
                         @else
                             <select id="fecha" name="fecha" required
                                     class="block w-full border bg-papel-alto px-3 py-2.5 text-base {{ $errors->has('fecha') ? 'border-sello' : 'border-linea' }}">

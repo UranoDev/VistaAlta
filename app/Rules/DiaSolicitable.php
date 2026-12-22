@@ -14,7 +14,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * El día de una solicitud, sea del constructor o capturada en el panel: futuro, de
- * 2027 o antes, nunca feriado obligatorio —sábado u opcional para trabajar, lunes a
+ * el último año generado o antes, nunca feriado obligatorio —sábado u opcional para trabajar, lunes a
  * viernes para maquinaria—, y uno que ese constructor no haya pedido
  * para lo mismo.
  */
@@ -35,10 +35,10 @@ class DiaSolicitable implements ValidationRule
             return;
         }
 
-        if (! $fecha->isAfter(today())) {
+        if ($fecha->toDateString() <= now('America/Mexico_City')->toDateString()) {
             $fail('Elige un día posterior a hoy.');
-        } elseif ($fecha->year > Feriados::ANIO) {
-            $fail('Por ahora solo se piden días hasta el 31 de diciembre de '.Feriados::ANIO.'.');
+        } elseif ($fecha->year > Feriados::ultimoAnio()) {
+            $fail('Por ahora solo se piden días hasta el 31 de diciembre de '.Feriados::ultimoAnio().'.');
         } elseif (Feriados::esObligatorio($fecha)) {
             $fail('Ese día es feriado obligatorio: no se permite ninguna actividad.');
         } elseif (! Feriados::admiteSolicitud($fecha, $this->tipo)) {

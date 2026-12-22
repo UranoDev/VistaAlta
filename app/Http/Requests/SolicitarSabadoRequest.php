@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * La solicitud de permiso para trabajar un sábado o un feriado opcional. La fecha
- * tiene que ser futura, de 2027 o antes, y una que esta persona no haya pedido ya.
+ * tiene que ser futura, de un año con feriados generados, y una que esta persona no haya pedido ya.
  */
 class SolicitarSabadoRequest extends FormRequest
 {

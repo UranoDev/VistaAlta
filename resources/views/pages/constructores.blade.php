@@ -1,5 +1,5 @@
 {{--
-    Autorización de trabajo en sábado: los feriados de 2027, los accesos. Fuera del menú y de los buscadores:
+    Autorización de trabajo en sábado: los feriados del año, los accesos. Fuera del menú y de los buscadores:
     se comparte como enlace.
 --}}
 @php
@@ -7,7 +7,7 @@
 @endphp
 
 <x-layout.app title="Autorización de trabajo en sábado"
-              descripcion="Feriados de 2027 y solicitud de permiso para trabajar en sábado en Vista Alta."
+              descripcion="Días feriados y solicitud de permiso para trabajar en sábado en Vista Alta."
               :noindex="true">
 
     <x-constructores.submenu />
@@ -51,7 +51,7 @@
 
             {{-- Feriados --}}
             <div>
-                <h3 class="text-lg font-bold tracking-tight">Días feriados de 2027</h3>
+                <h3 class="text-lg font-bold tracking-tight">Días feriados de {{ $anio }}</h3>
 
                 <h4 class="mt-4 text-base font-bold">Obligatorios</h4>
                 <x-palette-receipt.nota variante="aviso" class="mt-2">

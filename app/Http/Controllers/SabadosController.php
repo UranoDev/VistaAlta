@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * `/constructores`: los feriados de 2027, los accesos para registrarse y entrar, y —con
+ * `/constructores`: los feriados del año, los accesos para registrarse y entrar, y —con
  * sesión— el formulario para pedir permiso de trabajar un sábado.
  */
 class SabadosController extends Controller
@@ -32,8 +32,9 @@ class SabadosController extends Controller
         $usuario = $peticion->user('constructores');
 
         return view('pages.constructores', [
-            'obligatorios' => Feriados::obligatorios(),
-            'opcionales' => Feriados::opcionales(),
+            'anio' => $anio = Feriados::anioVigente(),
+            'obligatorios' => Feriados::obligatorios($anio),
+            'opcionales' => Feriados::opcionales($anio),
             'usuario' => $usuario,
             // Los días ya pedidos: en su renglón se muestra el estado en vez del botón.
             'pedidos' => collect($usuario?->autorizaciones()->get())
@@ -73,11 +74,23 @@ class SabadosController extends Controller
     {
         $tipo = $peticion->routeIs('constructores.maquinaria') ? TipoDeAutorizacion::Maquinaria : TipoDeAutorizacion::Trabajo;
 
+        // Sin los días que esta persona ya pidió para lo mismo.
+        $dias = array_diff_key(Feriados::diasSolicitables($tipo), array_flip(
+            $peticion->user('constructores')->autorizaciones()
+                ->where('tipo', $tipo)
+                ->where('estado', '!=', EstadoDeAutorizacion::Rechazada)
+                ->get()
+                ->map(fn (AutorizacionDeSabado $a): string => $a->fecha->format('Y-m-d'))
+                ->all(),
+        ));
+
         return view('pages.constructores-solicitar', [
             'tipo' => $tipo,
-            'dias' => Feriados::diasSolicitables($tipo),
-            // La fecha que llega desde el botón de un renglón queda elegida.
-            'elegida' => $peticion->string('fecha')->toString(),
+            'dias' => $dias,
+            'feriados' => array_map(fn (array $f): string => $f['fecha']->format('Y-m-d'), Feriados::obligatorios()),
+            // La que llega desde el botón de un renglón; si no, el primer día que se
+            // puede pedir a partir de mañana.
+            'elegida' => $peticion->string('fecha')->toString() ?: (string) array_key_first($dias),
             'horario' => self::HORARIO,
         ]);
     }

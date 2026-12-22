@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Models\Ajuste;
+use App\Models\Feriado;
+use App\Support\Feriados;
 use App\Support\Telefono;
 use BackedEnum;
 use Closure;
@@ -13,6 +15,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Collection;
 
 class Configuracion extends Page
 {
@@ -29,8 +32,11 @@ class Configuracion extends Page
     /** @var array<string, mixed> */
     public array $data = [];
 
+    public int $anio;
+
     public function mount(): void
     {
+        $this->anio = Feriados::anioVigente();
         $this->form->fill(['celular_del_admin' => Ajuste::valor(Ajuste::CELULAR_DEL_ADMIN)]);
     }
 
@@ -57,5 +63,39 @@ class Configuracion extends Page
         $this->form->fill(['celular_del_admin' => $celular]);
 
         Notification::make()->title('Guardado')->success()->send();
+    }
+
+    /**
+     * Desde este año hasta el siguiente al último generado, para no dejar años en medio sin feriados.
+     *
+     * @return list<int>
+     */
+    public function anios(): array
+    {
+        $actual = (int) now('America/Mexico_City')->year;
+
+        return range($actual, max($actual, Feriados::ultimoAnio()) + 1);
+    }
+
+    public function generarFeriados(): void
+    {
+        abort_unless(in_array($this->anio, $this->anios(), true), 422);
+
+        Feriado::generar($this->anio);
+
+        Notification::make()->title("Días de {$this->anio} actualizados")->success()->send();
+    }
+
+    public function moverFeriado(int $id, bool $aObligatorio): void
+    {
+        Feriado::query()->findOrFail($id)->mover($aObligatorio);
+    }
+
+    /**
+     * @return Collection<int, Feriado>
+     */
+    public function feriados(): Collection
+    {
+        return Feriado::query()->whereYear('fecha', $this->anio)->orderBy('fecha')->get();
     }
 }

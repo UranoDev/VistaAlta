@@ -1,13 +1,15 @@
 {{-- El submenú de las páginas de constructores, pegado bajo el menú del sitio. --}}
 @php
     $enlaces = [
-        ['ruta' => 'constructores', 'etiqueta' => 'Autorización de trabajo'],
+        ['ruta' => 'constructores', 'etiqueta' => 'Inicio'],
+        ['ruta' => 'constructores.solicitar', 'etiqueta' => 'Autorización de trabajo'],
+        ['ruta' => 'constructores.maquinaria', 'etiqueta' => 'Acceso de maquinaria'],
         ['ruta' => 'constructores.solicitudes', 'etiqueta' => 'Solicitudes'],
     ];
 @endphp
 
 <nav aria-label="Secciones de constructores" class="border-b border-linea bg-papel-alto">
-    <ul class="mx-auto flex w-full max-w-5xl flex-wrap gap-x-6 px-5 text-sm sm:px-8">
+    <ul class="mx-auto flex w-full max-w-5xl flex-wrap gap-x-4 px-5 sm:gap-x-6 text-sm sm:px-8">
         @foreach ($enlaces as $enlace)
             @php $activo = request()->routeIs($enlace['ruta']); @endphp
             <li>

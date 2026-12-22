@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\AutorizacionesDeSabado;
 
 use App\Enums\EstadoDeAutorizacion;
+use App\Enums\TipoDeAutorizacion;
 use App\Filament\Resources\AutorizacionesDeSabado\Pages\ListAutorizacionesDeSabado;
 use App\Models\AutorizacionDeSabado;
 use App\Support\Sabados\RespuestaDeSolicitud;
@@ -19,7 +20,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Las solicitudes de permiso para trabajar en sábado. Son de lectura: las crea el
+ * Las solicitudes de trabajo en sábado o feriado opcional y de acceso de maquinaria. Son de lectura: las crea el
  * formulario de `/constructores`; aquí solo se autorizan o se rechazan, y la
  * respuesta le llega al constructor por correo.
  */
@@ -31,17 +32,17 @@ class AutorizacionesDeSabadoResource extends Resource
 
     protected static ?string $slug = 'autorizaciones-de-sabado';
 
-    protected static ?string $navigationLabel = 'Trabajo en sábado';
+    protected static ?string $navigationLabel = 'Permisos de obra';
 
     protected static ?string $modelLabel = 'solicitud';
 
-    protected static ?string $pluralModelLabel = 'solicitudes de sábado';
+    protected static ?string $pluralModelLabel = 'solicitudes de permiso';
 
     protected static ?int $navigationSort = 66;
 
     public static function getBreadcrumb(): string
     {
-        return 'Trabajo en sábado';
+        return 'Permisos de obra';
     }
 
     public static function canCreate(): bool
@@ -52,16 +53,33 @@ class AutorizacionesDeSabadoResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['constructor', 'capturista']))
+            ->modifyQueryUsing(fn ($query) => $query->vigentes()->with(['constructor', 'capturista']))
+            // Datos relacionados comparten celda: así cabe sin scroll horizontal.
             ->columns([
-                TextColumn::make('fecha')->label('Día')->date('d/m/Y')->sortable(),
+                TextColumn::make('fecha')
+                    ->label('Día')
+                    ->date('d/m/Y')
+                    ->sortable()
+                    ->description(fn (AutorizacionDeSabado $record): string => 'Pedida el '.$record->created_at->format('d/m/Y')),
+                TextColumn::make('tipo')
+                    ->label('Permiso')
+                    ->formatStateUsing(fn (TipoDeAutorizacion $state): string => $state->etiqueta())
+                    // Debajo van el domicilio de la obra y, si aplica, la maquinaria.
+                    ->description(fn (AutorizacionDeSabado $record): string => implode(' · ', array_filter([
+                        $record->direccion(),
+                        $record->maquinaria,
+                    ])))
+                    ->searchable(['calle', 'numero', 'maquinaria'])
+                    ->wrap(),
                 TextColumn::make('constructor.name')
                     ->label('Constructor')
                     ->formatStateUsing(fn (AutorizacionDeSabado $record): string => $record->constructor->nombreCompleto())
-                    ->searchable(['name', 'apellido']),
-                TextColumn::make('constructor.constructora')->label('Constructora')->placeholder('—')->searchable(),
-                TextColumn::make('constructor.telefono')->label('Celular')->copyable(),
-                TextColumn::make('constructor.email')->label('Correo')->copyable(),
+                    ->description(fn (AutorizacionDeSabado $record): string => implode(' · ', array_filter([
+                        $record->constructor->constructora,
+                        $record->capturista ? 'Capturó '.$record->capturista->name : null,
+                    ])))
+                    ->searchable(['name', 'apellido', 'constructora'])
+                    ->wrap(),
                 TextColumn::make('estado')
                     ->label('Estado')
                     ->badge()
@@ -71,10 +89,13 @@ class AutorizacionesDeSabadoResource extends Resource
                         EstadoDeAutorizacion::Rechazada => 'danger',
                         EstadoDeAutorizacion::Pendiente => 'gray',
                     }),
-                TextColumn::make('capturista.name')->label('Capturó')->placeholder('El constructor'),
-                TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y H:i')->sortable(),
             ])
+            // En pantallas angostas cada solicitud es una tarjeta.
+            ->stackedOnMobile()
             ->filters([
+                SelectFilter::make('tipo')->label('Permiso')->options(
+                    collect(TipoDeAutorizacion::cases())->mapWithKeys(fn ($t) => [$t->value => $t->etiqueta()])->all(),
+                ),
                 SelectFilter::make('estado')->label('Estado')->options(
                     collect(EstadoDeAutorizacion::cases())->mapWithKeys(fn ($e) => [$e->value => $e->etiqueta()])->all(),
                 ),
@@ -93,6 +114,9 @@ class AutorizacionesDeSabadoResource extends Resource
         return Action::make($nombre)
             ->label($etiqueta)
             ->color($color)
+            ->iconButton()
+            ->icon($estado === EstadoDeAutorizacion::Autorizada ? Heroicon::OutlinedCheckCircle : Heroicon::OutlinedXCircle)
+            ->tooltip($etiqueta)
             ->visible(fn (AutorizacionDeSabado $record): bool => $record->estado !== $estado)
             ->schema([Textarea::make('nota')->label('Nota para el constructor (opcional)')->maxLength(500)])
             ->action(function (AutorizacionDeSabado $record, array $data) use ($estado): void {

@@ -53,10 +53,6 @@
                     </li>
                     <li>Recibir comentarios y preguntas de quien quiera dejarlos sobre esa Propuesta.</li>
                     <li>
-                        Llevar la lista de espera para la instalación de internet: cada propiedad que la pide se anota
-                        con su domicilio y su celular, y recibe un folio.
-                    </li>
-                    <li>
                         Recibir el registro de los propietarios: cada persona declara sus lotes y su correo o su
                         celular, los verifica y la Administración revisa el registro.
                     </li>

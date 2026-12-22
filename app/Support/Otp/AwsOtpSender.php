@@ -15,10 +15,15 @@ class AwsOtpSender implements OtpSender
 
     public function send(string $destinatario, string $codigo): void
     {
+        // El mismo texto que por Twilio: cabe en un segmento.
+        $this->mensaje($destinatario, TwilioOtpSender::cuerpo($codigo));
+    }
+
+    public function mensaje(string $destinatario, string $texto): void
+    {
         $this->aws->sendTextMessage([
             'DestinationPhoneNumber' => $this->normalizarTelefono($destinatario),
-            // El mismo texto que por Twilio: cabe en un segmento.
-            'MessageBody' => TwilioOtpSender::cuerpo($codigo),
+            'MessageBody' => $texto,
             'MessageType' => 'TRANSACTIONAL',
         ]);
     }

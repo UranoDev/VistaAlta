@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoDeAutorizacion;
+use App\Enums\TipoDeAutorizacion;
 use App\Http\Requests\SolicitarSabadoRequest;
 use App\Models\AutorizacionDeSabado;
 use App\Models\User;
 use App\Support\Feriados;
 use App\Support\Sabados\AvisoDeSolicitud;
+use App\Support\Sabados\AvisoPorSms;
 use App\Support\Sabados\RespuestaDeSolicitud;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +38,7 @@ class SabadosController extends Controller
             // Los días ya pedidos: en su renglón se muestra el estado en vez del botón.
             'pedidos' => collect($usuario?->autorizaciones()->get())
                 ->reject(fn (AutorizacionDeSabado $a): bool => $a->estado === EstadoDeAutorizacion::Rechazada)
-                ->mapWithKeys(fn (AutorizacionDeSabado $a): array => [$a->fecha->format('Y-m-d') => $a->estado->etiqueta()]),
+                ->mapWithKeys(fn (AutorizacionDeSabado $a): array => [$a->tipo->value.' '.$a->fecha->format('Y-m-d') => $a->estado->etiqueta()]),
         ]);
     }
 
@@ -48,6 +50,7 @@ class SabadosController extends Controller
     {
         return view('pages.constructores-solicitudes', [
             'solicitudes' => AutorizacionDeSabado::query()
+                ->vigentes()
                 ->with('constructor')
                 ->orderByDesc('fecha')
                 ->orderBy('id')
@@ -68,27 +71,35 @@ class SabadosController extends Controller
 
     public function crear(Request $peticion): View
     {
+        $tipo = $peticion->routeIs('constructores.maquinaria') ? TipoDeAutorizacion::Maquinaria : TipoDeAutorizacion::Trabajo;
+
         return view('pages.constructores-solicitar', [
-            'dias' => Feriados::diasSolicitables(),
+            'tipo' => $tipo,
+            'dias' => Feriados::diasSolicitables($tipo),
             // La fecha que llega desde el botón de un renglón queda elegida.
             'elegida' => $peticion->string('fecha')->toString(),
             'horario' => self::HORARIO,
         ]);
     }
 
-    public function guardar(SolicitarSabadoRequest $peticion): RedirectResponse
+    public function guardar(SolicitarSabadoRequest $peticion, AvisoPorSms $sms): RedirectResponse
     {
         /** @var User $usuario */
         $usuario = $peticion->user('constructores');
         $fecha = CarbonImmutable::createFromFormat('!Y-m-d', $peticion->validated('fecha'));
 
         $autorizacion = $usuario->autorizaciones()->create([
+            'tipo' => $peticion->tipo(),
+            'maquinaria' => $peticion->validated('maquinaria'),
+            'calle' => $peticion->validated('calle'),
+            'numero' => $peticion->validated('numero'),
             'fecha' => $fecha,
-            'condiciones_aceptadas_en' => now(),
+            'condiciones_aceptadas_en' => $peticion->tipo() === TipoDeAutorizacion::Trabajo ? now() : null,
         ]);
 
         AvisoDeSolicitud::enviar($autorizacion);
+        $sms->enviar($autorizacion);
 
-        return redirect()->route('constructores')->with('constructores.info', 'Recibimos tu solicitud para el '.lcfirst(Feriados::enLetra($fecha)).'. La Administración te responde por correo.');
+        return redirect()->route('constructores')->with('constructores.info', 'Recibimos tu solicitud '.$peticion->tipo()->para().' para el '.lcfirst(Feriados::enLetra($fecha)).'. La Administración te responde por correo.');
     }
 }

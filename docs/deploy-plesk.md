@@ -637,7 +637,7 @@ php artisan datos:entregar marta@correo.com
 ```
 
 Reúne lo que el sitio tiene de esa persona (registro de propietario con sus lotes y
-contactos, lista de internet, comentarios, códigos pedidos), lo escribe en un ZIP con un
+contactos, comentarios, códigos pedidos), lo escribe en un ZIP con un
 `datos.txt` para leerlo y un `datos.json` para llevárselo, y lo manda por correo. No deja
 copia en el servidor.
 

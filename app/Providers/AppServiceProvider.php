@@ -8,6 +8,7 @@ use App\Support\Otp\LogOtpSender;
 use App\Support\Otp\OtpSender;
 use App\Support\Otp\TwilioOtpSender;
 use Aws\PinpointSMSVoiceV2\PinpointSMSVoiceV2Client;
+use Filament\Tables\Table;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Las tablas del panel abren con 50 renglones.
+        Table::configureUsing(fn (Table $table) => $table->defaultPaginationPageOption(50));
     }
 }

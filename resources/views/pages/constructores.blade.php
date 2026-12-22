@@ -30,14 +30,16 @@
 
             <p class="border-l-4 border-tinta bg-menta/45 px-5 py-4 text-lg font-semibold leading-snug text-tinta sm:text-xl">
                 Los sábados de 7:00 a 13:00 se puede trabajar con autorización de la Administración, sin
-                herramientas mecánicas y sin hacer ruido. Pide el permiso desde esta página.
+                herramientas mecánicas y sin hacer ruido. La maquinaria entra de lunes a
+                viernes, también con autorización. Pide los permisos desde esta página.
             </p>
 
             {{-- Acceso --}}
             <x-palette-receipt.tarjeta :troquel="false">
                 @if ($usuario)
                     <div class="flex flex-col gap-4">
-                        <x-palette-receipt.boton :href="route('constructores.solicitar')" class="w-full min-h-12">Solicitar permiso</x-palette-receipt.boton>
+                        <x-palette-receipt.boton :href="route('constructores.solicitar')" class="w-full min-h-12">Solicitar permiso para trabajar</x-palette-receipt.boton>
+                        <x-palette-receipt.boton :href="route('constructores.maquinaria')" variante="contorno" class="w-full min-h-12">Solicitar acceso de maquinaria</x-palette-receipt.boton>
                     </div>
                 @else
                     <div class="flex flex-col gap-3 sm:flex-row">
@@ -80,11 +82,15 @@
                                 <span class="text-grafito/80"> · {{ $f['nombre'] }}</span>
                             </span>
                             @if ($usuario)
-                                @if ($pedidos->has($dia))
-                                    <span class="cifra text-[0.6875rem] font-semibold uppercase tracking-[0.08em]">{{ $pedidos[$dia] }}</span>
-                                @elseif ($f['fecha']->isAfter(today()))
-                                    <x-palette-receipt.boton :href="route('constructores.solicitar', ['fecha' => $dia])" variante="contorno" class="min-h-11">Pedir Autorización</x-palette-receipt.boton>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @foreach (['trabajo' => ['constructores.solicitar', 'Pedir Autorización'], 'maquinaria' => ['constructores.maquinaria', 'Pedir maquinaria']] as $tipo => [$ruta, $texto])
+                                        @if ($pedidos->has($tipo.' '.$dia))
+                                            <span class="cifra text-[0.6875rem] font-semibold uppercase tracking-[0.08em]">{{ ucfirst($tipo) }}: {{ $pedidos[$tipo.' '.$dia] }}</span>
+                                        @elseif ($f['fecha']->isAfter(today()) && \App\Support\Feriados::admiteSolicitud($f['fecha'], \App\Enums\TipoDeAutorizacion::from($tipo)))
+                                            <x-palette-receipt.boton :href="route($ruta, ['fecha' => $dia])" variante="contorno" class="min-h-11">{{ $texto }}</x-palette-receipt.boton>
+                                        @endif
+                                    @endforeach
+                                </div>
                             @endif
                         </li>
                     @endforeach

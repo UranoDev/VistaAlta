@@ -8,7 +8,6 @@ use App\Models\Comentario;
 use App\Models\LoteRegistrado;
 use App\Models\Otp;
 use App\Models\RegistroDePropietario;
-use App\Models\SolicitudDeInternet;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -62,17 +61,14 @@ class DepurarDatosCaducadosTest extends TestCase
     {
         $limite = now()->subYears(3)->toDateTimeString();
 
-        $solicitud = SolicitudDeInternet::factory()->create();
         $comentario = Comentario::factory()->create();
         $otp = Otp::create(['telefono' => '5512345678', 'proposito' => 'comentario', 'codigo_hash' => 'x', 'expira_en' => now()]);
 
-        $this->envejecer('solicitudes_de_internet', $solicitud->id, $limite);
         $this->envejecer('comentarios', $comentario->id, $limite);
         $this->envejecer('otps', $otp->id, $limite);
 
         $this->artisan('datos:depurar')->assertSuccessful();
 
-        $this->assertModelMissing($solicitud);
         $this->assertModelMissing($comentario);
         $this->assertModelMissing($otp);
     }
@@ -92,11 +88,11 @@ class DepurarDatosCaducadosTest extends TestCase
 
     public function test_simular_cuenta_pero_no_borra_nada(): void
     {
-        $viejo = SolicitudDeInternet::factory()->create();
-        $this->envejecer('solicitudes_de_internet', $viejo->id, now()->subYears(3)->toDateTimeString());
+        $viejo = RegistroDePropietario::factory()->create();
+        $this->envejecer('registros_de_propietarios', $viejo->id, now()->subYears(3)->toDateTimeString());
 
         $this->artisan('datos:depurar', ['--simular' => true])
-            ->expectsOutputToContain('SolicitudDeInternet: 1')
+            ->expectsOutputToContain('RegistroDePropietario: 1')
             ->expectsOutputToContain('Se borrarían 1 registro(s)')
             ->assertSuccessful();
 
@@ -105,8 +101,8 @@ class DepurarDatosCaducadosTest extends TestCase
 
     public function test_el_plazo_sale_de_la_configuracion_la_misma_que_el_aviso(): void
     {
-        $registro = SolicitudDeInternet::factory()->create();
-        $this->envejecer('solicitudes_de_internet', $registro->id, now()->subYears(2)->subDay()->toDateTimeString());
+        $registro = RegistroDePropietario::factory()->create();
+        $this->envejecer('registros_de_propietarios', $registro->id, now()->subYears(2)->subDay()->toDateTimeString());
 
         config(['contenido.legal.conservacion_anos' => 3]);
         $this->artisan('datos:depurar')->assertSuccessful();
@@ -119,8 +115,8 @@ class DepurarDatosCaducadosTest extends TestCase
 
     public function test_se_niega_a_correr_con_un_plazo_invalido_para_no_borrar_de_mas(): void
     {
-        $registro = SolicitudDeInternet::factory()->create();
-        $this->envejecer('solicitudes_de_internet', $registro->id, now()->subYears(10)->toDateTimeString());
+        $registro = RegistroDePropietario::factory()->create();
+        $this->envejecer('registros_de_propietarios', $registro->id, now()->subYears(10)->toDateTimeString());
 
         config(['contenido.legal.conservacion_anos' => 0]);
 

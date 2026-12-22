@@ -7,7 +7,6 @@ namespace App\Console\Commands;
 use App\Models\Comentario;
 use App\Models\Otp;
 use App\Models\RegistroDePropietario;
-use App\Models\SolicitudDeInternet;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -23,8 +22,8 @@ use Illuminate\Support\Facades\Log;
  * de la misma llave que el texto: si cambia uno, cambia el otro.
  *
  * «Usar» es **actualizar**: la fecha que cuenta es `updated_at`. Un registro de
- * propietario que se verifica, se valida o se corrige renueva su plazo; una
- * solicitud de internet o un comentario que nadie vuelve a tocar caduca a los dos
+ * propietario que se verifica, se valida o se corrige renueva su plazo; un
+ * comentario que nadie vuelve a tocar caduca a los dos
  * años de su última marca. Cuando el sistema de pagos empiece a leer estos datos,
  * tendrá que tocar `updated_at` al usarlos, o el plazo seguirá corriendo mientras
  * se usan.
@@ -46,7 +45,6 @@ class DepurarDatosCaducados extends Command
      */
     public const MODELOS = [
         RegistroDePropietario::class,
-        SolicitudDeInternet::class,
         Comentario::class,
         Otp::class,
     ];

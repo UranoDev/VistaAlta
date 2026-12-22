@@ -185,7 +185,6 @@ class PrivacidadTest extends TestCase
     {
         $this->assertStringNotContainsString('Alinet', $this->textoDelAviso());
         $this->assertStringNotContainsString('Alinet', strip_tags($this->get(route('terminos'))->getContent()));
-        $this->assertStringNotContainsString('se le entregan', strip_tags($this->get(route('internet'))->getContent()));
         $this->assertStringNotContainsString('requiere su consentimiento, que usted otorga', $this->textoDelAviso());
     }
 
@@ -217,19 +216,6 @@ class PrivacidadTest extends TestCase
         $this->assertStringContainsString('no acredita que sea propietario de los lotes que declaró', $texto);
         $this->assertStringContainsString('Eso lo revisa la Administración', $texto);
         $this->assertStringNotContainsString('no tiene padrón de colonos', $texto);
-    }
-
-    public function test_el_formulario_de_internet_enlaza_el_aviso(): void
-    {
-        $this->get(route('internet'))
-            ->assertSee('href="'.route('privacidad').'"', escape: false)
-            ->assertSee('Al anotarte aceptas el', escape: false);
-    }
-
-    public function test_los_terminos_incluyen_la_lista_de_espera_entre_lo_que_hace_el_sitio(): void
-    {
-        $this->get(route('terminos'))
-            ->assertSee('lista de espera para la instalación de internet', escape: false);
     }
 
     public function test_el_pie_enlaza_a_las_dos_paginas_legales_y_la_navegacion_no_cambia(): void

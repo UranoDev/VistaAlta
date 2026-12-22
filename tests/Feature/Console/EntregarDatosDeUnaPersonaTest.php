@@ -10,7 +10,6 @@ use App\Mail\EntregaDeDatos;
 use App\Models\Comentario;
 use App\Models\Otp;
 use App\Models\RegistroDePropietario;
-use App\Models\SolicitudDeInternet;
 use App\Models\User;
 use App\Support\Datos\ArchivoDeEntrega;
 use App\Support\Datos\ReunirDatosDeUnaPersona;
@@ -66,7 +65,6 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
                 'emergencia_telefono' => '5533334444',
             ]);
 
-        SolicitudDeInternet::factory()->create(['celular' => self::CELULAR, 'calle' => Calle::Nube, 'numero_oficial' => '45']);
         Comentario::crearPrivado(['telefono' => self::CELULAR, 'nombre' => 'Marta', 'comentario' => 'Un comentario de Marta', 'url' => 'https://x.test']);
         Otp::create(['telefono' => self::CELULAR, 'proposito' => 'comentario', 'codigo_hash' => 'secreto-del-mecanismo', 'expira_en' => now()]);
 
@@ -83,7 +81,6 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
             'correo' => 'ajena@correo.test',
             'telefono' => '5599990000',
         ]);
-        SolicitudDeInternet::factory()->create(['celular' => '5599990000', 'numero_oficial' => '777']);
         Comentario::crearPublico(['telefono' => '5599990000', 'nombre' => 'Ajena', 'comentario' => 'Comentario de la ajena', 'url' => 'https://x.test']);
     }
 
@@ -96,13 +93,12 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
 
         $this->assertSame('correo', $persona->tipo);
         $this->assertSame(1, count($persona->fuentes['registros_de_propietario']['filas']));
-        $this->assertSame(1, count($persona->fuentes['lista_de_espera_de_internet']['filas']));
         $this->assertSame(1, count($persona->fuentes['comentarios']['filas']));
         $this->assertSame(1, count($persona->fuentes['codigos_de_verificacion']['filas']));
 
         $json = app(ArchivoDeEntrega::class)->json($persona);
 
-        foreach (['Otra Persona Ajena', 'ajena@correo.test', '5599990000', 'Comentario de la ajena', '777'] as $ajeno) {
+        foreach (['Otra Persona Ajena', 'ajena@correo.test', '5599990000', 'Comentario de la ajena'] as $ajeno) {
             $this->assertStringNotContainsString($ajeno, $json);
         }
 
@@ -131,7 +127,6 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
      */
     public function test_un_correo_no_arrastra_un_celular_que_no_verifico(): void
     {
-        SolicitudDeInternet::factory()->create(['celular' => '5588887777', 'numero_oficial' => '321']);
         Comentario::crearPrivado(['telefono' => '5588887777', 'nombre' => 'Victima', 'comentario' => 'Comentario de la víctima', 'url' => 'https://x.test']);
         RegistroDePropietario::factory()->conCorreoVerificado()->create([
             'nombre' => 'Atacante',
@@ -143,7 +138,6 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
 
         $this->assertSame([], $porCorreo->telefonos);
         $this->assertSame([], $porCorreo->fuentes['comentarios']['filas']);
-        $this->assertSame([], $porCorreo->fuentes['lista_de_espera_de_internet']['filas']);
 
         $porCelular = app(ReunirDatosDeUnaPersona::class)->para('5588887777');
 
@@ -214,7 +208,7 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
 
     public function test_por_celular_sin_correo_verificado_pide_indicar_a_donde_y_no_adivina(): void
     {
-        SolicitudDeInternet::factory()->create(['celular' => '5577776666']);
+        Comentario::crearPrivado(['telefono' => '5577776666', 'nombre' => 'Sin correo', 'comentario' => 'Hola', 'url' => 'https://x.test']);
 
         $this->artisan('datos:entregar', ['identificador' => '5577776666'])
             ->expectsOutputToContain('Indica uno con --a=')
@@ -225,7 +219,7 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
 
     public function test_con_a_el_operador_decide_a_donde_se_manda(): void
     {
-        SolicitudDeInternet::factory()->create(['celular' => '5577776666']);
+        Comentario::crearPrivado(['telefono' => '5577776666', 'nombre' => 'Sin correo', 'comentario' => 'Hola', 'url' => 'https://x.test']);
 
         $this->artisan('datos:entregar', ['identificador' => '5577776666', '--a' => 'persona@correo.test'])->assertSuccessful();
 
@@ -289,7 +283,6 @@ class EntregarDatosDeUnaPersonaTest extends TestCase
 
         $this->assertStringContainsString('DATOS PERSONALES EN VISTA ALTA', $txt);
         $this->assertStringContainsString('Nombre: Marta Ejemplo', $txt);
-        $this->assertStringContainsString('Folio: INT-', $txt);
         $this->assertStringContainsString('== Pagos ==', $txt);
         $this->assertStringContainsString('todavía no registra pagos', $txt);
         $this->assertMatchesRegularExpression('/Registrado el: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/', $txt);

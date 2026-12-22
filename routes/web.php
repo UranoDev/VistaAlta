@@ -3,7 +3,7 @@
 use App\Http\Controllers\ActividadesController;
 use App\Http\Controllers\AdministracionController;
 use App\Http\Controllers\ConvivenciaController;
-use App\Http\Controllers\InternetController;
+use App\Http\Controllers\EnlaceDeAutorizacionController;
 use App\Http\Controllers\PropuestaController;
 use App\Http\Controllers\RegistroDePropietariosController;
 use App\Http\Controllers\ReporteFinancieroController;
@@ -100,17 +100,6 @@ Route::post('/comentarios/cambiar-telefono', [PropuestaController::class, 'cambi
 Route::post('/comentarios', [PropuestaController::class, 'store'])->name('comentarios.store');
 
 /*
- * La lista de espera para la instalación de internet. Se comparte como enlace y
- * no está en el menú. El POST lleva tope por IP —20 por hora— porque es público y
- * escribe en la base; es holgado a propósito: quien tiene varias propiedades las
- * anota una por una desde el mismo celular.
- */
-Route::get('/internet', [InternetController::class, 'create'])->name('internet');
-Route::post('/internet', [InternetController::class, 'store'])
-    ->middleware('throttle:20,60')
-    ->name('internet.store');
-
-/*
  * El registro de propietarios para el sistema automatizado de pagos. Se comparte como
  * enlace y no está en el menú: es para quien lo recibe, no para quien navega el
  * sitio. El POST lleva tope por IP —10 por hora— porque es público y escribe en
@@ -197,6 +186,16 @@ Route::post('/constructores/entrar/reenviar', [SabadosCuentaController::class, '
     ->name('constructores.entrar.reenviar');
 Route::post('/constructores/salir', [SabadosCuentaController::class, 'salir'])->name('constructores.salir');
 
+// El enlace del SMS a la Administración: dura una hora y autoriza sin sesión.
+Route::get('/a/{token}', [EnlaceDeAutorizacionController::class, 'mostrar'])
+    ->where('token', '[A-Za-z0-9]{20}')
+    ->middleware('throttle:30,10')
+    ->name('autorizar.enlace');
+Route::post('/a/{token}', [EnlaceDeAutorizacionController::class, 'autorizar'])
+    ->where('token', '[A-Za-z0-9]{20}')
+    ->middleware('throttle:30,10')
+    ->name('autorizar.enlace.confirmar');
+
 // La lista de solicitudes es pública: fecha, nombre, constructora y estado.
 Route::get('/constructores/solicitudes', [SabadosController::class, 'solicitudes'])->name('constructores.solicitudes');
 
@@ -210,6 +209,10 @@ Route::middleware(['auth:constructores', SoloConstructores::class])->group(funct
     Route::post('/constructores/solicitar', [SabadosController::class, 'guardar'])
         ->middleware('throttle:20,60')
         ->name('constructores.solicitar.store');
+    Route::get('/constructores/maquinaria', [SabadosController::class, 'crear'])->name('constructores.maquinaria');
+    Route::post('/constructores/maquinaria', [SabadosController::class, 'guardar'])
+        ->middleware('throttle:20,60')
+        ->name('constructores.maquinaria.store');
 });
 
 /*

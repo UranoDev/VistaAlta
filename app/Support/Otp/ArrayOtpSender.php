@@ -13,6 +13,14 @@ class ArrayOtpSender implements OtpSender
     /** @var array<string, string> */
     public static array $enviados = [];
 
+    /** @var list<array{destinatario: string, texto: string}> */
+    public static array $mensajes = [];
+
+    public function mensaje(string $destinatario, string $texto): void
+    {
+        static::$mensajes[] = ['destinatario' => $destinatario, 'texto' => $texto];
+    }
+
     public function send(string $destinatario, string $codigo): void
     {
         static::$enviados[$destinatario] = $codigo;

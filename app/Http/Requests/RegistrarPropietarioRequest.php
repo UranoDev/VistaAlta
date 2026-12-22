@@ -71,7 +71,7 @@ class RegistrarPropietarioRequest extends FormRequest
             'lotes' => ['required', 'array', 'min:1', 'max:20'],
             'lotes.*.calle' => ['required', Rule::enum(Calle::class)],
             // El lote se ubica por número oficial, o por manzana y lote; con una de
-            // las dos formas basta, igual que en la lista de espera de internet.
+            // las dos formas basta.
             'lotes.*.numero_oficial' => ['nullable', 'string', 'max:20', 'required_without_all:lotes.*.manzana,lotes.*.lote'],
             'lotes.*.manzana' => ['nullable', 'string', 'max:20', 'required_without:lotes.*.numero_oficial'],
             'lotes.*.lote' => ['nullable', 'string', 'max:20', 'required_without:lotes.*.numero_oficial'],

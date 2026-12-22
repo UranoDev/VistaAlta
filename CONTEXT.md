@@ -323,6 +323,15 @@ opcional— y entra con un código que llega al correo (guard `constructores`, s
 30 días). Esa sesión nunca abre el panel, aunque la cuenta también sea Admin.
 _Avoid_: Contratista, colono (el Colono es el propietario del padrón, que no necesariamente construye)
 
+**Acceso de maquinaria**:
+El otro tipo de solicitud (`TipoDeAutorizacion`): de **lunes a viernes** que no sean
+feriado obligatorio, de 7:00 a 13:00, y la autoriza un Admin. Dice qué maquinaria entra.
+
+**Configuración**:
+Pantalla del panel con lo que la Administración cambia sin tocar el servidor (tabla
+`ajustes`). Hoy: el celular que recibe un SMS por cada solicitud de un constructor, con
+un enlace de una hora que la autoriza sin entrar al panel.
+
 **Autorización de trabajo en sábado**:
 La solicitud de un Constructor para trabajar un sábado o un feriado opcional, de 7:00 a 13:00, sin
 herramientas mecánicas ni ruido excesivo; lo acepta con una casilla al pedirla. Nace

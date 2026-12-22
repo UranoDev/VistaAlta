@@ -3,7 +3,7 @@
 @use('App\Enums\EstadoDeAutorizacion', 'Estado')
 @use('App\Support\Feriados')
 
-<x-layout.app title="Solicitudes de trabajo" descripcion="Solicitudes para trabajar en sábado o feriado opcional y su estado." :noindex="true">
+<x-layout.app title="Solicitudes" descripcion="Solicitudes de trabajo y de acceso de maquinaria, y su estado." :noindex="true">
     <x-constructores.submenu />
 
     <x-palette-receipt.seccion rotulo="Constructores" titulo="Solicitudes">
@@ -19,7 +19,7 @@
                     @foreach ($solicitudes as $solicitud)
                         <li class="flex flex-col gap-2 px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="font-semibold">{{ Feriados::enLetra($solicitud->fecha) }}</span>
+                                <span class="font-semibold">{{ Feriados::enLetra($solicitud->fecha) }} · {{ $solicitud->tipo->etiqueta() }}</span>
                                 <span @class([
                                     'cifra px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em]',
                                     'bg-menta text-tinta' => $solicitud->estado === Estado::Autorizada,

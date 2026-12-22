@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\Log;
  */
 class LogOtpSender implements OtpSender
 {
+    public function mensaje(string $destinatario, string $texto): void
+    {
+        Log::info("SMS para {$destinatario}: {$texto}");
+    }
+
     public function send(string $destinatario, string $codigo): void
     {
         Log::info("OTP para {$destinatario}: {$codigo}");

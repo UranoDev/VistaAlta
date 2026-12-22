@@ -9,7 +9,6 @@ use App\Models\ContactoDelRegistro;
 use App\Models\LoteRegistrado;
 use App\Models\Otp;
 use App\Models\RegistroDePropietario;
-use App\Models\SolicitudDeInternet;
 use App\Support\Telefono;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
@@ -94,10 +93,6 @@ final class ReunirDatosDeUnaPersona
                 'aparece_como_contacto' => [
                     'titulo' => 'Aparece como contacto de otra persona',
                     'filas' => $this->comoContacto($correos, $telefonos),
-                ],
-                'lista_de_espera_de_internet' => [
-                    'titulo' => 'Lista de espera de internet',
-                    'filas' => $this->solicitudesDeInternet($telefonos),
                 ],
                 'comentarios' => [
                     'titulo' => 'Comentarios',
@@ -215,26 +210,6 @@ final class ReunirDatosDeUnaPersona
             ]);
 
         return $contactos->concat($emergencias)->values()->all();
-    }
-
-    /**
-     * @param  list<string>  $telefonos
-     * @return list<array<string, mixed>>
-     */
-    private function solicitudesDeInternet(array $telefonos): array
-    {
-        return SolicitudDeInternet::query()
-            ->whereIn('celular', $telefonos)
-            ->orderBy('numero')
-            ->get()
-            ->map(fn (SolicitudDeInternet $s): array => [
-                'folio' => $s->folio(),
-                'celular' => $s->celular,
-                'domicilio' => $s->domicilio(),
-                'anotada_el' => $this->fecha($s->created_at),
-                'actualizada_el' => $this->fecha($s->updated_at),
-            ])
-            ->all();
     }
 
     /**

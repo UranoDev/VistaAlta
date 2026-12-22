@@ -26,6 +26,11 @@ class TwilioOtpSender implements OtpSender
 
     public function send(string $destinatario, string $codigo): void
     {
+        $this->mensaje($destinatario, self::cuerpo($codigo));
+    }
+
+    public function mensaje(string $destinatario, string $texto): void
+    {
         $sid = config('services.twilio.sid');
 
         Http::asForm()
@@ -33,7 +38,7 @@ class TwilioOtpSender implements OtpSender
             ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
                 'From' => config('services.twilio.from'),
                 'To' => $this->normalizarTelefono($destinatario),
-                'Body' => self::cuerpo($codigo),
+                'Body' => $texto,
             ])
             ->throw();
     }

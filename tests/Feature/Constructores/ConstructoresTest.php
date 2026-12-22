@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Constructores;
 
 use App\Enums\EstadoDeAutorizacion;
+use App\Filament\Pages\Configuracion;
 use App\Filament\Resources\AutorizacionesDeSabado\Pages\ListAutorizacionesDeSabado;
 use App\Filament\Resources\Usuarios\Pages\ListUsuarios;
 use App\Mail\AvisoDeSabados;
 use App\Mail\ConfirmacionDeRegistro;
+use App\Models\Ajuste;
+use App\Models\AutorizacionDeSabado;
 use App\Models\User;
 use App\Support\Otp\ArrayOtpSender;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -179,7 +183,7 @@ class ConstructoresTest extends TestCase
         $c = User::factory()->constructor()->create();
 
         $this->actingAs($c, 'constructores')
-            ->post('/constructores/solicitar', ['fecha' => '2027-01-09', 'acepto_condiciones' => '1'])
+            ->post('/constructores/solicitar', ['fecha' => '2027-01-09', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])
             ->assertRedirect('/constructores');
 
         $this->assertSame('2027-01-09', $c->autorizaciones()->firstOrFail()->fecha->toDateString());
@@ -193,10 +197,10 @@ class ConstructoresTest extends TestCase
         $this->actingAs($c, 'constructores');
 
         // Entre semana, pasado, feriado obligatorio en sábado (1 de mayo y 25 de diciembre), y sin el compromiso.
-        $this->post('/constructores/solicitar', ['fecha' => '2027-01-08', 'acepto_condiciones' => '1'])->assertSessionHasErrors('fecha');
-        $this->post('/constructores/solicitar', ['fecha' => '2026-12-12', 'acepto_condiciones' => '1'])->assertSessionHasErrors('fecha');
-        $this->post('/constructores/solicitar', ['fecha' => '2027-05-01', 'acepto_condiciones' => '1'])->assertSessionHasErrors('fecha');
-        $this->post('/constructores/solicitar', ['fecha' => '2027-12-25', 'acepto_condiciones' => '1'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-01-08', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2026-12-12', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-05-01', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-12-25', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
         $this->post('/constructores/solicitar', ['fecha' => '2027-01-09'])->assertSessionHasErrors('acepto_condiciones');
 
         $this->assertSame(0, $c->autorizaciones()->count());
@@ -207,8 +211,8 @@ class ConstructoresTest extends TestCase
         $c = User::factory()->constructor()->create();
         $this->actingAs($c, 'constructores');
 
-        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1'])->assertRedirect('/constructores');
-        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1'])->assertSessionHasErrors('fecha');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertRedirect('/constructores');
+        $this->post('/constructores/solicitar', ['fecha' => '2027-03-27', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasErrors('fecha');
     }
 
     public function test_el_formulario_no_ofrece_feriados_obligatorios(): void
@@ -235,9 +239,12 @@ class ConstructoresTest extends TestCase
         $this->get('/constructores/solicitar?fecha=2027-03-25')->assertSee('value="2027-03-25" selected', false);
 
         // Un jueves feriado opcional se puede pedir; su renglón pasa a mostrar el estado.
-        $this->post('/constructores/solicitar', ['fecha' => '2027-03-25', 'acepto_condiciones' => '1'])
+        $this->post('/constructores/solicitar', ['fecha' => '2027-03-25', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])
             ->assertRedirect('/constructores');
-        $this->get('/constructores')->assertDontSee('fecha=2027-03-25', false);
+        $this->get('/constructores')->assertDontSee('/constructores/solicitar?fecha=2027-03-25', false)
+            // Maquinaria se pide aparte; el sábado de Gloria no la admite.
+            ->assertSee('/constructores/maquinaria?fecha=2027-03-25', false)
+            ->assertDontSee('/constructores/maquinaria?fecha=2027-03-27', false);
     }
 
     public function test_la_administracion_pide_a_nombre_del_constructor(): void
@@ -247,7 +254,7 @@ class ConstructoresTest extends TestCase
         $this->actingAs($admin);
 
         Livewire::test(ListAutorizacionesDeSabado::class)
-            ->callAction('pedir', ['constructor_id' => $c->id, 'fecha' => '2027-01-09', 'acepto_condiciones' => true])
+            ->callAction('pedir', ['constructor_id' => $c->id, 'fecha' => '2027-01-09', 'acepto_condiciones' => true, 'calle' => 'Malva', 'numero' => '12'])
             ->assertHasNoActionErrors();
 
         $solicitud = $c->autorizaciones()->firstOrFail();
@@ -259,7 +266,7 @@ class ConstructoresTest extends TestCase
         // Las mismas reglas que el formulario público: no se repite ni admite feriado obligatorio.
         foreach (['2027-01-09', '2027-05-01'] as $fecha) {
             Livewire::test(ListAutorizacionesDeSabado::class)
-                ->callAction('pedir', ['constructor_id' => $c->id, 'fecha' => $fecha, 'acepto_condiciones' => true])
+                ->callAction('pedir', ['constructor_id' => $c->id, 'fecha' => $fecha, 'acepto_condiciones' => true, 'calle' => 'Malva', 'numero' => '12'])
                 ->assertHasActionErrors(['fecha']);
         }
 
@@ -272,7 +279,7 @@ class ConstructoresTest extends TestCase
         $this->get('/constructores')->assertDontSee('Virgen de Guadalupe');
 
         $this->actingAs(User::factory()->constructor()->create(), 'constructores')
-            ->post('/constructores/solicitar', ['fecha' => '2027-12-12', 'acepto_condiciones' => '1'])
+            ->post('/constructores/solicitar', ['fecha' => '2027-12-12', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])
             ->assertSessionHasErrors('fecha');
     }
 
@@ -389,6 +396,132 @@ class ConstructoresTest extends TestCase
             ->assertTableColumnExists('email', fn (TextColumn $c): bool => $c->getIcon($c->getState()) === Heroicon::OutlinedCheckCircle, $verificado)
             ->assertTableColumnExists('telefono', fn (TextColumn $c): bool => $c->getIcon($c->getState()) === Heroicon::OutlinedCheckCircle, $verificado)
             ->assertTableColumnExists('email', fn (TextColumn $c): bool => $c->getIcon($c->getState()) === Heroicon::OutlinedXCircle, $admin);
+    }
+
+    public function test_el_acceso_de_maquinaria_sigue_las_mismas_reglas_y_se_pide_aparte(): void
+    {
+        Mail::fake();
+        $c = User::factory()->constructor()->create();
+        $this->actingAs($c, 'constructores');
+        // Miércoles 6 de enero: feriado opcional entre semana, admite las dos.
+        $envio = ['fecha' => '2027-01-06', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'];
+        // Maquinaria se envía sin casilla.
+        $maquina = ['fecha' => '2027-01-06', 'maquinaria' => 'Retroexcavadora', 'calle' => 'Nube', 'numero' => 'Mz 3 lote 5'];
+
+        $this->get('/constructores/maquinaria')->assertOk()->assertSee('Maquinaria que va a entrar')->assertDontSee('acepto_condiciones');
+        $this->post('/constructores/maquinaria', $envio)->assertSessionHasErrors('maquinaria');
+        // Sábado, domingo y obligatorios (en lunes y la Navidad de 2026) no.
+        foreach (['2027-01-09', '2027-01-10', '2027-02-01', '2027-09-16', '2026-12-25'] as $no) {
+            $this->post('/constructores/maquinaria', [...$maquina, 'fecha' => $no])->assertSessionHasErrors('fecha');
+        }
+
+        $this->post('/constructores/solicitar', $envio)->assertSessionHasNoErrors();
+        $this->post('/constructores/maquinaria', $maquina)->assertSessionHasNoErrors();
+        $this->post('/constructores/maquinaria', $maquina)->assertSessionHasErrors('fecha');
+        // Un día hábil cualquiera.
+        $this->post('/constructores/maquinaria', [...$maquina, 'fecha' => '2027-01-07'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['trabajo', 'maquinaria', 'maquinaria'], AutorizacionDeSabado::query()->orderBy('id')->get()->map(fn ($a) => $a->tipo->value)->all());
+        Mail::assertSent(AvisoDeSabados::class, fn (AvisoDeSabados $m): bool => str_contains(implode(' ', $m->lineas), 'Retroexcavadora'));
+        $this->get('/constructores/solicitudes')->assertSee('Maquinaria')->assertDontSee('Retroexcavadora');
+    }
+
+    public function test_un_admin_captura_maquinaria_desde_el_panel(): void
+    {
+        Mail::fake();
+        $c = User::factory()->constructor()->create();
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListAutorizacionesDeSabado::class)
+            ->callAction('pedir', ['constructor_id' => $c->id, 'tipo' => 'maquinaria', 'maquinaria' => 'Revolvedora', 'calle' => 'Clavel', 'numero' => '7', 'fecha' => '2027-01-08'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('Revolvedora', AutorizacionDeSabado::query()->sole()->maquinaria);
+    }
+
+    public function test_el_permiso_pide_una_calle_del_fraccionamiento_y_un_numero(): void
+    {
+        Mail::fake();
+        $this->actingAs(User::factory()->constructor()->create(), 'constructores');
+        $envio = ['fecha' => '2027-01-09', 'acepto_condiciones' => '1'];
+
+        $this->post('/constructores/solicitar', $envio)->assertSessionHasErrors(['calle', 'numero']);
+        $this->post('/constructores/solicitar', [...$envio, 'calle' => 'Orquídea', 'numero' => '1'])->assertSessionHasErrors('calle');
+        $this->post('/constructores/solicitar', [...$envio, 'calle' => 'Nube', 'numero' => 'Mz 3 lote 5'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Nube Mz 3 lote 5', AutorizacionDeSabado::query()->sole()->direccion());
+        Mail::assertSent(AvisoDeSabados::class, fn (AvisoDeSabados $m): bool => str_contains(implode(' ', $m->lineas), 'Nube Mz 3 lote 5'));
+        $this->get('/constructores/solicitudes')->assertDontSee('Mz 3 lote 5');
+    }
+
+    public function test_la_configuracion_guarda_el_celular_del_admin(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(Configuracion::class)
+            ->set('data.celular_del_admin', '123')->call('guardar')->assertHasErrors('data.celular_del_admin')
+            ->set('data.celular_del_admin', '+52 55 1234-5678')->call('guardar')->assertHasNoErrors();
+
+        $this->assertSame('5512345678', Ajuste::valor(Ajuste::CELULAR_DEL_ADMIN));
+    }
+
+    public function test_la_solicitud_manda_un_sms_con_un_enlace_que_autoriza_durante_una_hora(): void
+    {
+        Mail::fake();
+        ArrayOtpSender::$mensajes = [];
+        Ajuste::guardar(Ajuste::CELULAR_DEL_ADMIN, '5500000000');
+        $this->actingAs(User::factory()->constructor()->create(['constructora' => 'Edificaciones Peña']), 'constructores');
+        $envio = ['acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'];
+
+        $this->post('/constructores/solicitar', [...$envio, 'fecha' => '2027-01-09'])->assertSessionHasNoErrors();
+
+        ['destinatario' => $para, 'texto' => $texto] = ArrayOtpSender::$mensajes[0];
+        $this->assertSame('5500000000', $para);
+        $this->assertStringStartsWith('Edificaciones Pena solicita trabajo el 09/01, para autorizar dar click aqui: ', $texto);
+        $this->assertLessThanOrEqual(160, strlen($texto));
+        $ruta = parse_url(Str::afterLast($texto, ' '), PHP_URL_PATH);
+
+        // Abrirlo no autoriza por sí solo: lo hace el envío de la página.
+        $this->get($ruta)->assertOk()->assertSee('id="autorizar"', false);
+        $this->assertSame('pendiente', AutorizacionDeSabado::query()->sole()->estado->value);
+
+        $this->post($ruta)->assertRedirect($ruta);
+        $this->assertSame('autorizada', AutorizacionDeSabado::query()->sole()->estado->value);
+        $this->get($ruta)->assertSee('Autorizada.');
+
+        // Pasada la hora ya no sirve.
+        $this->post('/constructores/solicitar', [...$envio, 'fecha' => '2027-01-16']);
+        $ruta = parse_url(Str::afterLast(ArrayOtpSender::$mensajes[1]['texto'], ' '), PHP_URL_PATH);
+        $this->travel(61)->minutes();
+        $this->get($ruta)->assertSee('ya venció');
+        $this->post($ruta);
+        $this->assertSame('pendiente', AutorizacionDeSabado::query()->latest('id')->first()->estado->value);
+    }
+
+    public function test_sin_celular_configurado_no_se_manda_sms(): void
+    {
+        Mail::fake();
+        ArrayOtpSender::$mensajes = [];
+        $this->actingAs(User::factory()->constructor()->create(), 'constructores');
+
+        $this->post('/constructores/solicitar', ['fecha' => '2027-01-09', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])->assertSessionHasNoErrors();
+
+        $this->assertSame([], ArrayOtpSender::$mensajes);
+    }
+
+    public function test_una_solicitud_se_deja_de_mostrar_dos_dias_despues_de_su_fecha(): void
+    {
+        $constructor = User::factory()->constructor()->create();
+        $solicitud = $constructor->autorizaciones()->create(['fecha' => '2027-01-09', 'condiciones_aceptadas_en' => now()]);
+
+        // Las 23:00 del día 10 en México, que en UTC ya es 11.
+        $this->travelTo('2027-01-11 05:00:00');
+        $this->assertSame(1, AutorizacionDeSabado::query()->vigentes()->count());
+
+        $this->travelTo('2027-01-11 07:00:00');
+        $this->assertSame(0, AutorizacionDeSabado::query()->vigentes()->count());
+        $this->get('/constructores/solicitudes')->assertOk()->assertDontSee($constructor->nombreCompleto());
+        $this->assertModelExists($solicitud);
     }
 
     public function test_cerrar_sesion(): void

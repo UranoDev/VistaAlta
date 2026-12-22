@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use App\Enums\EstadoDeAutorizacion;
+use App\Enums\TipoDeAutorizacion;
 use App\Models\AutorizacionDeSabado;
 use App\Support\Feriados;
 use Carbon\CarbonImmutable;
@@ -13,11 +14,16 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * El día de una solicitud, sea del constructor o capturada en el panel: futuro, de
- * 2027 o antes, sábado o feriado opcional, y uno que ese constructor no haya pedido.
+ * 2027 o antes, nunca feriado obligatorio —sábado u opcional para trabajar, lunes a
+ * viernes para maquinaria—, y uno que ese constructor no haya pedido
+ * para lo mismo.
  */
 class DiaSolicitable implements ValidationRule
 {
-    public function __construct(private readonly int $constructorId) {}
+    public function __construct(
+        private readonly int $constructorId,
+        private readonly TipoDeAutorizacion $tipo = TipoDeAutorizacion::Trabajo,
+    ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -34,12 +40,13 @@ class DiaSolicitable implements ValidationRule
         } elseif ($fecha->year > Feriados::ANIO) {
             $fail('Por ahora solo se piden días hasta el 31 de diciembre de '.Feriados::ANIO.'.');
         } elseif (Feriados::esObligatorio($fecha)) {
-            $fail('Ese día es feriado obligatorio ('.Feriados::buscar($fecha)['nombre'].'): no se permite ninguna actividad.');
-        } elseif (! Feriados::admiteSolicitud($fecha)) {
-            $fail('Elige un sábado o un feriado opcional.');
+            $fail('Ese día es feriado obligatorio: no se permite ninguna actividad.');
+        } elseif (! Feriados::admiteSolicitud($fecha, $this->tipo)) {
+            $fail($this->tipo === TipoDeAutorizacion::Maquinaria ? 'Elige un día de lunes a viernes.' : 'Elige un sábado o un feriado opcional.');
         } elseif (AutorizacionDeSabado::query()
             ->where('constructor_id', $this->constructorId)
             ->whereDate('fecha', $fecha)
+            ->where('tipo', $this->tipo)
             ->where('estado', '!=', EstadoDeAutorizacion::Rechazada)
             ->exists()) {
             $fail('Ya hay una solicitud para ese día.');

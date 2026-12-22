@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\TipoDeAutorizacion;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
@@ -77,14 +78,19 @@ final class Feriados
     }
 
     /**
-     * Los días para los que se puede pedir permiso: los sábados y los feriados
-     * opcionales. Un feriado obligatorio nunca, caiga en el día que caiga.
+     * Si se puede pedir ese día. Nunca un feriado obligatorio. Para trabajar, los
+     * sábados y los feriados opcionales; para maquinaria, de lunes a viernes.
      */
-    public static function admiteSolicitud(CarbonInterface $fecha): bool
+    public static function admiteSolicitud(CarbonInterface $fecha, TipoDeAutorizacion $tipo = TipoDeAutorizacion::Trabajo): bool
     {
-        $feriado = self::buscar($fecha);
+        if (self::esObligatorio($fecha)) {
+            return false;
+        }
 
-        return $feriado === null ? $fecha->isSaturday() : ! $feriado['obligatorio'];
+        return match ($tipo) {
+            TipoDeAutorizacion::Trabajo => $fecha->isSaturday() || self::buscar($fecha) !== null,
+            TipoDeAutorizacion::Maquinaria => $fecha->isWeekday(),
+        };
     }
 
     /**
@@ -92,13 +98,13 @@ final class Feriados
      *
      * @return array<string, string> fecha `AAAA-MM-DD` => la fecha en letra, con el nombre del feriado si lo es.
      */
-    public static function diasSolicitables(): array
+    public static function diasSolicitables(TipoDeAutorizacion $tipo = TipoDeAutorizacion::Trabajo): array
     {
         $fin = CarbonImmutable::create(self::ANIO, 12, 31);
         $lista = [];
 
         for ($dia = CarbonImmutable::tomorrow(); $dia->lte($fin); $dia = $dia->addDay()) {
-            if (! self::admiteSolicitud($dia)) {
+            if (! self::admiteSolicitud($dia, $tipo)) {
                 continue;
             }
 
@@ -117,6 +123,11 @@ final class Feriados
 
     public static function esObligatorio(CarbonInterface $fecha): bool
     {
+        // Lo que queda de 2026 también se puede pedir, y su Navidad no está en la lista.
+        if ($fecha->format('Y-m-d') === '2026-12-25') {
+            return true;
+        }
+
         return self::buscar($fecha)['obligatorio'] ?? false;
     }
 

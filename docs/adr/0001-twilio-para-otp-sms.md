@@ -101,3 +101,14 @@ reintentar. No distingue cuál de los dos topes se alcanzó ni dice nada del nú
 escrito: quien lo reciba no puede deducir si ese teléfono existe o está en algún
 padrón. El tope se cobra antes de mandar nada, así que un intento rechazado no gasta
 SMS ni invalida el código que ese teléfono ya tuviera vigente.
+
+## Actualización 2026-12-21: AWS como segundo canal
+
+La cuenta de AWS ya está fuera del sandbox (`ACCOUNT_TIER` = `PRODUCTION` en
+`us-east-1`, límite de 50 USD al mes para texto), así que la razón para descartarla
+ya no aplica. Se agregó el canal `aws` (`AwsOtpSender`, AWS End User Messaging);
+Twilio se conserva y `OTP_CHANNEL` decide cuál se usa.
+
+La lada **no es la misma**: a un celular mexicano AWS entrega con `+52` y no con
+`+521` (probado con un envío real). Cada canal tiene la suya:
+`services.aws_sms.pais_lada` y `services.twilio.pais_lada`.

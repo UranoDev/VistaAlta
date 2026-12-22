@@ -47,7 +47,7 @@ return [
 
     'otp' => [
         // 'log' escribe el código en el log (default/dev), 'array' es para pruebas,
-        // 'twilio' manda un SMS de verdad.
+        // 'twilio' y 'aws' mandan un SMS de verdad.
         'channel' => env('OTP_CHANNEL', 'log'),
 
         // La lada del destino no vive aquí sino en 'twilio.pais_lada': es un
@@ -87,6 +87,15 @@ return [
                 'ventana_minutos' => (int) env('OTP_LIMITE_IP_VENTANA_MINUTOS', 60),
             ],
         ],
+    ],
+
+    // SMS con AWS End User Messaging (OTP_CHANNEL=aws). La misma llave que el
+    // correo por SES; además necesita el permiso `sms-voice:SendTextMessage`.
+    'aws_sms' => [
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'pais_lada' => env('AWS_SMS_PAIS_LADA', '+52'),
     ],
 
     'twilio' => [

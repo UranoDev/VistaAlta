@@ -10,8 +10,8 @@ cada día borra los datos personales que llevan dos años sin usarse, como prome
 Aviso de Privacidad.
 
 Lo que sale del servidor hacia afuera: el **SMS** del código de verificación (Twilio)
-y el **correo** con el código y el enlace del registro de propietarios (SMTP, por
-ejemplo Amazon SES). Los `Notification::make()` del panel son avisos de interfaz, no
+y el **correo** con el código y el enlace del registro de propietarios (Amazon
+SES). Los `Notification::make()` del panel son avisos de interfaz, no
 mensajes salientes.
 
 ---
@@ -308,16 +308,41 @@ TWILIO_FROM=+1...
 
 ASOCIACION_CIVIL_VIDEO_URL=https://www.youtube.com/embed/...
 
-# Correo del registro de propietarios (código y enlace de verificación). Sin esto
-# el correo se queda en el log y nadie lo recibe. Con Amazon SES, el servidor y las
-# credenciales SMTP salen de la consola de SES (SMTP settings).
-MAIL_MAILER=smtp
-MAIL_HOST=email-smtp.us-east-1.amazonaws.com
-MAIL_PORT=587
-MAIL_USERNAME=...
-MAIL_PASSWORD=...
+# Correo (verificaciones y avisos). Sale por la API de Amazon SES; con `log` se
+# queda en el log y nadie lo recibe.
+MAIL_MAILER=ses
+# Una sola llave de IAM para el correo (SES) y los SMS (ver abajo).
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=us-east-1
 MAIL_FROM_ADDRESS="admon@vistaaltatx.com"
 MAIL_FROM_NAME="Vista Alta"
+```
+
+Para mandar los SMS con AWS en lugar de Twilio basta `OTP_CHANNEL=aws`: usa la
+misma llave que el correo. La cuenta debe estar en `PRODUCTION` para SMS en la
+región de `AWS_DEFAULT_REGION`.
+
+La llave es de un usuario de IAM propio del sitio, con solo estos permisos:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["ses:SendEmail", "ses:SendRawEmail", "sms-voice:SendTextMessage"],
+    "Resource": "*"
+  }]
+}
+```
+
+En local el correo sigue por SMTP a Mailpit (`MAIL_MAILER=smtp`,
+`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`).
+
+Para probar desde el servidor (manda un SMS y se cobra):
+
+```bash
+php artisan tinker --execute="app(App\Support\Otp\OtpSender::class)->send('10DIGITOS', '000000');"
 ```
 
 Los tres que más caro cuestan si se olvidan:
@@ -326,7 +351,7 @@ Los tres que más caro cuestan si se olvidan:
   fragmentos de configuración a quien entre al sitio.
 - **`APP_ENV=production`** — además de lo obvio, es lo que apaga
   `/sistema-visual` (`routes/web.php` la envuelve en `! app()->isProduction()`).
-- **`OTP_CHANNEL=twilio`** — en `log` el código de verificación se escribe al
+- **`OTP_CHANNEL=twilio` o `aws`** — en `log` el código de verificación se escribe al
   archivo de log en vez de mandarse por SMS, y ningún Colono puede comentar.
 - **`APP_KEY`** — la llave de la aplicación.
 - **`DB_CONNECTION=mysql`** — el valor por omisión de `config/database.php` es
@@ -418,6 +443,7 @@ Proceso interactivo
 
 ```bash
 php artisan make:filament-user
+php artisan usuario:rol persona@ejemplo.com admin
 ```
 Opcionalmente:
 ```bash

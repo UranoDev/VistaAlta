@@ -126,9 +126,9 @@ case "$(valor_de_env MAIL_MAILER)" in
         ;;
 esac
 case "$(valor_de_env OTP_CHANNEL)" in
-    twilio) ;;
+    twilio|aws) ;;
     *)
-        echo "AVISO: OTP_CHANNEL es «$(valor_de_env OTP_CHANNEL)», no «twilio»: los SMS no le llegan a nadie." >&2
+        echo "AVISO: OTP_CHANNEL es «$(valor_de_env OTP_CHANNEL)», ni «twilio» ni «aws»: los SMS no le llegan a nadie." >&2
         ;;
 esac
 

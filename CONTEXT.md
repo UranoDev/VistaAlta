@@ -308,3 +308,32 @@ padrón, cuotas, recibos y cortes de caja se le abren completos, y ninguna acci�
 escritura. Que el rol se acumule no lo contradice: no restringe a nadie, solo abre
 lectura.
 _Avoid_: Auditoría, contraloría
+
+## Constructores
+
+**Rol**:
+Lo que una cuenta (`User`) puede hacer: Admin, Constructor, Cobrador, Vigilancia,
+Comité y Propietario. Se **acumulan** y se guardan con `spatie/laravel-permission`. Hoy solo Admin
+abre el panel; Cobrador, Vigilancia y Comité y Propietario existen pero todavía no abren nada.
+
+**Constructor**:
+Cuenta con el rol Constructor. Se registra en `/constructores` declarándose propietario
+y constructor, con nombre, apellido, celular y correo verificados —la constructora es
+opcional— y entra con un código que llega al correo (guard `constructores`, sesión de
+30 días). Esa sesión nunca abre el panel, aunque la cuenta también sea Admin.
+_Avoid_: Contratista, colono (el Colono es el propietario del padrón, que no necesariamente construye)
+
+**Autorización de trabajo en sábado**:
+La solicitud de un Constructor para trabajar un sábado o un feriado opcional, de 7:00 a 13:00, sin
+herramientas mecánicas ni ruido excesivo; lo acepta con una casilla al pedirla. Nace
+pendiente y la Administración la autoriza o la rechaza desde el panel, que le avisa por
+correo. No se puede pedir un sábado que sea feriado obligatorio.
+_Avoid_: Permiso abierto (cada solicitud es de un solo día)
+
+**Feriado obligatorio**:
+Día de descanso obligatorio (art. 74 de la Ley Federal del Trabajo) en el que el
+fraccionamiento no admite ninguna actividad de obra: ni trabajadores, ni entrega de
+material, ni ingreso de maquinaria. Los **feriados opcionales** se listan en
+`/constructores`, pero no cierran la obra. La lista de 2027 vive en `App\Support\Feriados`.
+La Administración también puede pedirla desde el panel a nombre de un Constructor ya
+registrado; queda anotado quién la capturó y al Constructor le llega un correo.

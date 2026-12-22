@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\MedioDeConfirmacion;
+use App\Support\Registro\Verificable;
 use Database\Factories\RegistroDePropietarioFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -54,7 +55,7 @@ use LogicException;
     'aceptado_en', 'aviso_version',
 ])]
 #[Hidden(['correo_codigo_hash', 'correo_enlace_hash', 'telefono_codigo_hash'])]
-class RegistroDePropietario extends Model
+class RegistroDePropietario extends Model implements Verificable
 {
     /** @use HasFactory<RegistroDePropietarioFactory> */
     use HasFactory;
@@ -101,6 +102,11 @@ class RegistroDePropietario extends Model
     public function validador(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validado_por');
+    }
+
+    public function enlaceDeCorreo(string $token): string
+    {
+        return route('registro.enlace', ['registro' => $this->id, 'token' => $token]);
     }
 
     public function correoVerificado(): bool

@@ -7,9 +7,9 @@ namespace App\Support\Registro;
 use App\Enums\MedioDeConfirmacion;
 use App\Exceptions\LimiteDeEnvioDeOtpExcedido;
 use App\Mail\ConfirmacionDeRegistro;
-use App\Models\RegistroDePropietario;
 use App\Support\Otp\LimiteDeEnvioDeOtp;
 use App\Support\Otp\OtpSender;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -69,7 +69,7 @@ class ConfirmacionDelRegistro
      *
      * @return array{correo?: bool, telefono?: bool}
      */
-    public function emitir(RegistroDePropietario $registro): array
+    public function emitir(Model&Verificable $registro): array
     {
         $salieron = [];
 
@@ -91,7 +91,7 @@ class ConfirmacionDelRegistro
     /**
      * Código y enlace nuevos para el correo (los anteriores dejan de servir).
      */
-    public function emitirCorreo(RegistroDePropietario $registro): bool
+    public function emitirCorreo(Model&Verificable $registro): bool
     {
         $codigo = $this->codigo();
         $token = Str::random(40);
@@ -108,7 +108,7 @@ class ConfirmacionDelRegistro
             Mail::to($registro->correo)->send(new ConfirmacionDeRegistro(
                 $registro->nombre,
                 $codigo,
-                route('registro.enlace', ['registro' => $registro->id, 'token' => $token]),
+                $registro->enlaceDeCorreo($token),
                 self::VIGENCIA_CORREO_HORAS,
                 conCelular: $registro->tieneTelefono(),
             ));
@@ -123,7 +123,7 @@ class ConfirmacionDelRegistro
      * @throws LimiteDeEnvioDeOtpExcedido Si se agotó el tope de SMS: no se manda
      *                                    nada y el código vigente sigue siendo el anterior.
      */
-    public function emitirTelefono(RegistroDePropietario $registro): bool
+    public function emitirTelefono(Model&Verificable $registro): bool
     {
         // El tope se cobra antes de tocar nada, como en OtpService: un envío
         // rechazado no manda SMS y tampoco invalida el código que ya había.
@@ -143,7 +143,7 @@ class ConfirmacionDelRegistro
         return $salio && $this->llegaDeVerdad(config('services.otp.channel'));
     }
 
-    public function verificarCorreoConCodigo(RegistroDePropietario $registro, string $codigo): bool
+    public function verificarCorreoConCodigo(Model&Verificable $registro, string $codigo): bool
     {
         if ($registro->correoVerificado()) {
             return true;
@@ -158,7 +158,7 @@ class ConfirmacionDelRegistro
         return true;
     }
 
-    public function verificarCorreoConEnlace(RegistroDePropietario $registro, string $token): bool
+    public function verificarCorreoConEnlace(Model&Verificable $registro, string $token): bool
     {
         if (! $this->enlaceCorresponde($registro, $token)) {
             return false;
@@ -177,7 +177,7 @@ class ConfirmacionDelRegistro
         return true;
     }
 
-    public function verificarTelefonoConCodigo(RegistroDePropietario $registro, string $codigo): bool
+    public function verificarTelefonoConCodigo(Model&Verificable $registro, string $codigo): bool
     {
         if ($registro->telefonoVerificado()) {
             return true;
@@ -196,7 +196,7 @@ class ConfirmacionDelRegistro
      * Si el enlace es el que se le mandó a este registro. No mira vencimiento ni
      * estado: sirve para mostrar la página correcta antes de verificar.
      */
-    public function enlaceCorresponde(RegistroDePropietario $registro, string $token): bool
+    public function enlaceCorresponde(Model&Verificable $registro, string $token): bool
     {
         return $registro->correo_enlace_hash !== null
             && hash_equals($registro->correo_enlace_hash, hash('sha256', $token));
@@ -207,7 +207,7 @@ class ConfirmacionDelRegistro
      *
      * @param  'correo'|'telefono'  $medio
      */
-    public function esperaParaReenviar(RegistroDePropietario $registro, string $medio): int
+    public function esperaParaReenviar(Model&Verificable $registro, string $medio): int
     {
         $enviado = $registro->{$medio.'_enviado_en'};
 
@@ -225,7 +225,7 @@ class ConfirmacionDelRegistro
      *
      * @param  'correo'|'telefono'  $medio
      */
-    private function codigoCorrecto(RegistroDePropietario $registro, string $medio, string $codigo): bool
+    private function codigoCorrecto(Model&Verificable $registro, string $medio, string $codigo): bool
     {
         $hash = $registro->{$medio.'_codigo_hash'};
         $vencido = $medio === 'correo' ? $registro->correoVencido() : $registro->telefonoVencido();
@@ -243,7 +243,7 @@ class ConfirmacionDelRegistro
         return true;
     }
 
-    private function marcarCorreo(RegistroDePropietario $registro, MedioDeConfirmacion $medio): void
+    private function marcarCorreo(Model&Verificable $registro, MedioDeConfirmacion $medio): void
     {
         $registro->forceFill([
             'correo_verificado_en' => now(),

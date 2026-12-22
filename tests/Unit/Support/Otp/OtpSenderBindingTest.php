@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Otp;
 
 use App\Support\Otp\ArrayOtpSender;
+use App\Support\Otp\AwsOtpSender;
 use App\Support\Otp\LogOtpSender;
 use App\Support\Otp\OtpSender;
 use App\Support\Otp\TwilioOtpSender;
@@ -19,6 +20,7 @@ class OtpSenderBindingTest extends TestCase
             'log' => ['log', LogOtpSender::class],
             'array' => ['array', ArrayOtpSender::class],
             'twilio' => ['twilio', TwilioOtpSender::class],
+            'aws' => ['aws', AwsOtpSender::class],
             'desconocido cae en log' => ['no-existe', LogOtpSender::class],
         ];
     }

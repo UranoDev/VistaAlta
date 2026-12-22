@@ -86,6 +86,7 @@ construido con Filament 4.
 
 ```bash
 php artisan make:filament-user   # una cuenta por integrante de la Mesa Directiva
+php artisan usuario:rol persona@ejemplo.com admin   # sin el rol Admin no entra al panel
 ```
 
 No hay registro abierto: las cuentas se crean a mano. El panel **todavía** no

@@ -42,6 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // La sesión de `/constructores`: las mismas cuentas, entrando con un código
+        // al correo. Aparte de `web` para que ese código nunca abra el panel.
+        'constructores' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

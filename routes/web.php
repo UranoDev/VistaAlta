@@ -7,7 +7,10 @@ use App\Http\Controllers\InternetController;
 use App\Http\Controllers\PropuestaController;
 use App\Http\Controllers\RegistroDePropietariosController;
 use App\Http\Controllers\ReporteFinancieroController;
+use App\Http\Controllers\SabadosController;
+use App\Http\Controllers\SabadosCuentaController;
 use App\Http\Controllers\VigilanciaController;
+use App\Http\Middleware\SoloConstructores;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -148,6 +151,66 @@ Route::post('/registro/confirmar/{registro}/{token}', [RegistroDePropietariosCon
     ->where(['registro' => '[0-9]+', 'token' => '[A-Za-z0-9]{40}'])
     ->middleware('throttle:20,10')
     ->name('registro.enlace.confirmar');
+
+/*
+ * Autorización de trabajo en sábado. Se comparte como enlace y no está en el menú.
+ * La página lista los feriados de 2027 y lleva a registrarse, entrar y pedir permiso;
+ * solo el formulario de solicitud pide sesión (guard `constructores`, 30 días).
+ *
+ * El registro verifica correo y celular como el de propietarios (mismos topes),
+ * y la entrada es con un código que llega al correo. Todas las rutas que escriben
+ * llevan tope por IP porque son públicas.
+ */
+Route::get('/constructores', [SabadosController::class, 'index'])->name('constructores');
+
+Route::get('/constructores/registro', [SabadosCuentaController::class, 'registro'])->name('constructores.registro');
+Route::post('/constructores/registro', [SabadosCuentaController::class, 'registrar'])
+    ->middleware('throttle:10,60')
+    ->name('constructores.registro.store');
+Route::get('/constructores/registro/confirmar', [SabadosCuentaController::class, 'confirmar'])->name('constructores.confirmar');
+Route::post('/constructores/registro/confirmar/{canal}/codigo', [SabadosCuentaController::class, 'validarCodigo'])
+    ->where('canal', 'correo|telefono')
+    ->middleware('throttle:20,10')
+    ->name('constructores.codigo');
+Route::post('/constructores/registro/confirmar/{canal}/reenviar', [SabadosCuentaController::class, 'reenviar'])
+    ->where('canal', 'correo|telefono')
+    ->middleware('throttle:5,10')
+    ->name('constructores.reenviar');
+Route::get('/constructores/registro/confirmar/{usuario}/{token}', [SabadosCuentaController::class, 'enlace'])
+    ->where(['usuario' => '[0-9]+', 'token' => '[A-Za-z0-9]{40}'])
+    ->name('constructores.enlace');
+Route::post('/constructores/registro/confirmar/{usuario}/{token}', [SabadosCuentaController::class, 'confirmarEnlace'])
+    ->where(['usuario' => '[0-9]+', 'token' => '[A-Za-z0-9]{40}'])
+    ->middleware('throttle:20,10')
+    ->name('constructores.enlace.confirmar');
+
+Route::get('/constructores/entrar', [SabadosCuentaController::class, 'entrar'])->name('constructores.entrar');
+Route::post('/constructores/entrar', [SabadosCuentaController::class, 'pedirCodigo'])
+    ->middleware('throttle:10,10')
+    ->name('constructores.entrar.correo');
+Route::get('/constructores/entrar/codigo', [SabadosCuentaController::class, 'codigo'])->name('constructores.entrar.codigo');
+Route::post('/constructores/entrar/codigo', [SabadosCuentaController::class, 'verificarAcceso'])
+    ->middleware('throttle:20,10')
+    ->name('constructores.entrar.verificar');
+Route::post('/constructores/entrar/reenviar', [SabadosCuentaController::class, 'reenviarAcceso'])
+    ->middleware('throttle:5,10')
+    ->name('constructores.entrar.reenviar');
+Route::post('/constructores/salir', [SabadosCuentaController::class, 'salir'])->name('constructores.salir');
+
+// La lista de solicitudes es pública: fecha, nombre, constructora y estado.
+Route::get('/constructores/solicitudes', [SabadosController::class, 'solicitudes'])->name('constructores.solicitudes');
+
+// Autorizar desde la lista pide la sesión del panel (guard `web`), no la del constructor.
+Route::post('/constructores/solicitudes/{autorizacion}/autorizar', [SabadosController::class, 'autorizar'])
+    ->middleware(['auth:web', 'role:admin,web'])
+    ->name('constructores.solicitudes.autorizar');
+
+Route::middleware(['auth:constructores', SoloConstructores::class])->group(function (): void {
+    Route::get('/constructores/solicitar', [SabadosController::class, 'crear'])->name('constructores.solicitar');
+    Route::post('/constructores/solicitar', [SabadosController::class, 'guardar'])
+        ->middleware('throttle:20,60')
+        ->name('constructores.solicitar.store');
+});
 
 /*
  * Las dos páginas legales. Estáticas, así que tampoco llevan controlador.

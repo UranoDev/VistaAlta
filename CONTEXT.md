@@ -351,6 +351,6 @@ fraccionamiento no admite ninguna actividad de obra: ni trabajadores, ni entrega
 material, ni ingreso de maquinaria. Los **feriados opcionales** no cierran la obra. Se generan por año en
 **Configuración** (tabla `feriados`, reglas en `App\Support\CalendarioDeFeriados`); ahí un
 opcional puede pasarse a obligatorio. Por regla del fraccionamiento también son obligatorios
-Viernes Santo, Sábado Santo, Día de las Madres, 2 de noviembre, 24 y 31 de diciembre.
+Viernes Santo, Sábado Santo, Día de las Madres, 2 de noviembre, 12, 24 y 31 de diciembre.
 La Administración también puede pedirla desde el panel a nombre de un Constructor ya
 registrado; queda anotado quién la capturó y al Constructor le llega un correo.

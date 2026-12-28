@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
  *
  * Son **obligatorios** los de descanso de la Ley Federal del Trabajo (art. 74) y,
  * por regla del fraccionamiento, Viernes Santo, Sábado Santo, Día de las Madres,
- * 2 de noviembre, 24 y 31 de diciembre. Los **opcionales** no cierran la obra y
+ * 2 de noviembre, 12, 24 y 31 de diciembre. Los **opcionales** no cierran la obra y
  * solo cuentan de lunes a sábado.
  */
 final class CalendarioDeFeriados
@@ -40,7 +40,7 @@ final class CalendarioDeFeriados
             [$dia(9, 16), 'Día de la Independencia', true],
             [$dia(11, 2), 'Día de Muertos', true],
             [$lunes(11, 3), 'Día de la Revolución (tercer lunes de noviembre)', true],
-            [$dia(12, 12), 'Día de la Virgen de Guadalupe', false],
+            [$dia(12, 12), 'Día de la Virgen de Guadalupe', true],
             [$dia(12, 24), 'Nochebuena', true],
             [$dia(12, 25), 'Navidad', true],
             [$dia(12, 31), 'Fin de año', true],

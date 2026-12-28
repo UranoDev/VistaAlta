@@ -304,12 +304,13 @@ class ConstructoresTest extends TestCase
         $this->assertSame(1, $c->autorizaciones()->count());
     }
 
-    public function test_un_opcional_en_domingo_no_se_pide(): void
+    public function test_el_12_de_diciembre_es_obligatorio_y_un_opcional_en_domingo_no_cuenta(): void
     {
-        // 12 de diciembre de 2027 es domingo.
-        $this->actingAs(User::factory()->constructor()->create(), 'constructores')
-            ->post('/constructores/solicitar', ['fecha' => '2027-12-12', 'acepto_condiciones' => '1', 'calle' => 'Malva', 'numero' => '12'])
-            ->assertSessionHasErrors('fecha');
+        // 12 de diciembre de 2027 es domingo: obligatorio, se lista.
+        $this->get('/constructores')->assertSee('Virgen de Guadalupe');
+        $this->assertTrue(CalendarioDeFeriados::de(2028)['2028-12-12'][1]);
+        // 5 de mayo de 2024, opcional en domingo: no se genera.
+        $this->assertArrayNotHasKey('2024-05-05', CalendarioDeFeriados::de(2024));
     }
 
     public function test_el_panel_lista_primero_la_fecha_mas_cercana(): void

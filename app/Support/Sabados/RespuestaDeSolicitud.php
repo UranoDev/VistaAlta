@@ -25,7 +25,7 @@ class RespuestaDeSolicitud
         $dia = lcfirst(Feriados::enLetra($autorizacion->fecha));
         $lineas = [
             $autorizado
-                ? "Tu permiso {$autorizacion->tipo->para()} para el {$dia} quedó autorizado. Horario: de 7:00 a 13:00, {$autorizacion->tipo->condiciones()}."
+                ? "Tu permiso {$autorizacion->tipo->para()} para el {$dia} quedó autorizado. Horario: ".Horario::de($autorizacion->tipo).", {$autorizacion->tipo->condiciones()}."
                 : "Tu solicitud {$autorizacion->tipo->para()} para el {$dia} fue rechazada.",
         ];
 

@@ -654,3 +654,14 @@ copia en el servidor.
 
 Los pagos todavía no salen: este sitio no los registra. Cuando existan, se suman en
 `app/Support/Datos/ReunirDatosDeUnaPersona.php`.
+
+## Llave de las Cartas de No Adeudo
+
+Las cartas se sellan con una llave que solo vive en el `.env`. Se genera una vez:
+
+```bash
+php artisan cartas:llave
+```
+
+Copia la línea `CARTAS_LLAVE=…` al `.env` y corre `bash deploy.sh`. **Guarda una copia en
+un lugar seguro:** si se pierde o se cambia, las cartas ya emitidas dejan de validar.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Datos;
 
+use App\Models\CartaDeNoAdeudo;
 use App\Models\Comentario;
 use App\Models\ContactoDelRegistro;
 use App\Models\LoteRegistrado;
@@ -93,6 +94,10 @@ final class ReunirDatosDeUnaPersona
                 'aparece_como_contacto' => [
                     'titulo' => 'Aparece como contacto de otra persona',
                     'filas' => $this->comoContacto($correos, $telefonos),
+                ],
+                'cartas_de_no_adeudo' => [
+                    'titulo' => 'Cartas de no adeudo',
+                    'filas' => $this->cartas($correos, $telefonos),
                 ],
                 'comentarios' => [
                     'titulo' => 'Comentarios',
@@ -210,6 +215,30 @@ final class ReunirDatosDeUnaPersona
             ]);
 
         return $contactos->concat($emergencias)->values()->all();
+    }
+
+    /**
+     * Las cartas emitidas tomando sus datos de un registro de esta persona.
+     *
+     * @param  list<string>  $correos
+     * @param  list<string>  $telefonos
+     * @return list<array<string, mixed>>
+     */
+    private function cartas(array $correos, array $telefonos): array
+    {
+        return CartaDeNoAdeudo::query()
+            ->whereIn('registro_de_propietario_id', RegistroDePropietario::query()
+                ->where(fn ($q) => $q->whereIn('correo', $correos)->orWhereIn('telefono', $telefonos))
+                ->select('id'))
+            ->orderBy('folio')
+            ->get()
+            ->map(fn (CartaDeNoAdeudo $c): array => [
+                'folio' => $c->clave(),
+                'propietario' => $c->propietario,
+                'direccion' => $c->direccion,
+                'emitida_el' => $c->fecha_emision->format('d/m/Y'),
+            ])
+            ->all();
     }
 
     /**

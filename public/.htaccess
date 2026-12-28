@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Todo por https. Las dos cabeceras evitan un ciclo si delante hay un proxy
+    # (Cloudflare) que ya atendió al visitante por https.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteCond %{HTTP:CF-Visitor} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

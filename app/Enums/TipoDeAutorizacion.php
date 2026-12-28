@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Lo que se pide para un día. Trabajar: sábado o feriado opcional. Maquinaria: de
+ * Lo que se pide para un día. Trabajar: solo sábado. Maquinaria: de
  * lunes a viernes. En los feriados obligatorios, ninguna.
  */
 enum TipoDeAutorizacion: string

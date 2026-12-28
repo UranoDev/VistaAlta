@@ -19,7 +19,7 @@ class AvisoDeSolicitud
     {
         $usuario = $autorizacion->constructor;
         $quien = $usuario->nombreCompleto().($usuario->constructora ? ' ('.$usuario->constructora.')' : '');
-        $dia = lcfirst(Feriados::enLetra($autorizacion->fecha)).', de 7:00 a 13:00.';
+        $dia = lcfirst(Feriados::enLetra($autorizacion->fecha)).', '.Horario::de($autorizacion->tipo).'.';
 
         try {
             Mail::to(config('contenido.correo_contacto'))->send(new AvisoDeSabados(

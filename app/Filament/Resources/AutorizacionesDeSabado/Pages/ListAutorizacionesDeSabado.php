@@ -12,6 +12,7 @@ use App\Models\AutorizacionDeSabado;
 use App\Models\User;
 use App\Rules\DiaSolicitable;
 use App\Support\Feriados;
+use App\Support\Sabados\Horario;
 use App\Support\Sabados\AvisoDeSolicitud;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -78,7 +79,7 @@ class ListAutorizacionesDeSabado extends ListRecords
                         ->required()
                         ->rules([fn (Get $get): DiaSolicitable => new DiaSolicitable((int) $get('constructor_id'), self::tipo($get('tipo')))]),
                     Checkbox::make('acepto_condiciones')
-                        ->label(fn (Get $get): string => 'El constructor se compromete a cumplir el horario de 7:00 a 13:00, '.self::tipo($get('tipo'))->condiciones().'.')
+                        ->label(fn (Get $get): string => 'El constructor se compromete a cumplir el horario '.Horario::de(TipoDeAutorizacion::Trabajo).', '.self::tipo($get('tipo'))->condiciones().'.')
                         ->accepted()
                         ->visible(fn (Get $get): bool => self::tipo($get('tipo')) === TipoDeAutorizacion::Trabajo)
                         ->validationMessages(['accepted' => 'Marca esta casilla para enviar la solicitud.']),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\CartaDeNoAdeudo;
 use App\Models\Comentario;
 use App\Models\Otp;
 use App\Models\RegistroDePropietario;
@@ -45,6 +46,7 @@ class DepurarDatosCaducados extends Command
      */
     public const MODELOS = [
         RegistroDePropietario::class,
+        CartaDeNoAdeudo::class,
         Comentario::class,
         Otp::class,
     ];

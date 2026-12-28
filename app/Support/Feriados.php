@@ -57,31 +57,15 @@ final class Feriados
      */
     public static function obligatorios(?int $anio = null): array
     {
-        return self::filtrar(true, $anio);
-    }
-
-    /**
-     * @return list<array{fecha: CarbonImmutable, nombre: string, obligatorio: bool}>
-     */
-    public static function opcionales(?int $anio = null): array
-    {
-        return self::filtrar(false, $anio);
-    }
-
-    /**
-     * @return list<array{fecha: CarbonImmutable, nombre: string, obligatorio: bool}>
-     */
-    private static function filtrar(bool $obligatorio, ?int $anio): array
-    {
         return array_values(array_filter(
             self::todos(),
-            fn (array $f): bool => $f['obligatorio'] === $obligatorio && ($anio === null || $f['fecha']->year === $anio),
+            fn (array $f): bool => $f['obligatorio'] && ($anio === null || $f['fecha']->year === $anio),
         ));
     }
 
     /**
-     * Si se puede pedir ese día. Nunca un feriado obligatorio. Para trabajar, los
-     * sábados y los feriados opcionales; para maquinaria, de lunes a viernes.
+     * Si se puede pedir ese día. Nunca un feriado obligatorio. Para trabajar, solo
+     * sábados; para maquinaria, de lunes a viernes.
      */
     public static function admiteSolicitud(CarbonInterface $fecha, TipoDeAutorizacion $tipo = TipoDeAutorizacion::Trabajo): bool
     {
@@ -90,7 +74,7 @@ final class Feriados
         }
 
         return match ($tipo) {
-            TipoDeAutorizacion::Trabajo => $fecha->isSaturday() || self::buscar($fecha) !== null,
+            TipoDeAutorizacion::Trabajo => $fecha->isSaturday(),
             TipoDeAutorizacion::Maquinaria => $fecha->isWeekday(),
         };
     }

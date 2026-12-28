@@ -17,10 +17,11 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Las solicitudes de trabajo en sábado o feriado opcional y de acceso de maquinaria. Son de lectura: las crea el
+ * Las solicitudes de trabajo en sábado y de acceso de maquinaria. Son de lectura: las crea el
  * formulario de `/constructores`; aquí solo se autorizan o se rechazan, y la
  * respuesta le llega al constructor por correo.
  */
@@ -100,7 +101,11 @@ class AutorizacionesDeSabadoResource extends Resource
                     collect(EstadoDeAutorizacion::cases())->mapWithKeys(fn ($e) => [$e->value => $e->etiqueta()])->all(),
                 ),
             ])
-            ->defaultSort('fecha', 'desc')
+            // La fecha más cercana primero; lo de ayer, que sigue a la vista, al final.
+            ->defaultSort(fn (Builder $query): Builder => $query
+                ->orderByRaw('case when fecha >= ? then 0 else 1 end', [now('America/Mexico_City')->toDateString()])
+                ->orderBy('fecha')
+                ->orderBy('id'))
             ->recordActions([
                 self::accion('autorizar', 'Autorizar', EstadoDeAutorizacion::Autorizada, 'success'),
                 self::accion('rechazar', 'Rechazar', EstadoDeAutorizacion::Rechazada, 'danger'),

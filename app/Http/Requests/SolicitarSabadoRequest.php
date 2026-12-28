@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * La solicitud de permiso para trabajar un sábado o un feriado opcional. La fecha
+ * La solicitud de permiso para trabajar un sábado. La fecha
  * tiene que ser futura, de un año con feriados generados, y una que esta persona no haya pedido ya.
  */
 class SolicitarSabadoRequest extends FormRequest

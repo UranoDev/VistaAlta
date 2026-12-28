@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * La solicitud de un constructor para un sábado o un feriado opcional, de 7:00 a
- * 13:00: trabajar o meter maquinaria (`tipo`). Nace pendiente; la Administración la autoriza
+ * La solicitud de un constructor para un sábado, en el
+ * horario de su tipo: trabajar o meter maquinaria (`tipo`). Nace pendiente; la Administración la autoriza
  * o la rechaza desde el panel.
  */
 #[Fillable(['constructor_id', 'fecha', 'condiciones_aceptadas_en', 'capturada_por', 'tipo', 'maquinaria', 'calle', 'numero'])]

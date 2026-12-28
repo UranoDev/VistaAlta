@@ -14,7 +14,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * El día de una solicitud, sea del constructor o capturada en el panel: futuro, de
- * el último año generado o antes, nunca feriado obligatorio —sábado u opcional para trabajar, lunes a
+ * el último año generado o antes, nunca feriado obligatorio —sábado para trabajar, lunes a
  * viernes para maquinaria—, y uno que ese constructor no haya pedido
  * para lo mismo.
  */
@@ -42,7 +42,7 @@ class DiaSolicitable implements ValidationRule
         } elseif (Feriados::esObligatorio($fecha)) {
             $fail('Ese día es feriado obligatorio: no se permite ninguna actividad.');
         } elseif (! Feriados::admiteSolicitud($fecha, $this->tipo)) {
-            $fail($this->tipo === TipoDeAutorizacion::Maquinaria ? 'Elige un día de lunes a viernes.' : 'Elige un sábado o un feriado opcional.');
+            $fail($this->tipo === TipoDeAutorizacion::Maquinaria ? 'Elige un día de lunes a viernes.' : 'Elige un sábado.');
         } elseif (AutorizacionDeSabado::query()
             ->where('constructor_id', $this->constructorId)
             ->whereDate('fecha', $fecha)

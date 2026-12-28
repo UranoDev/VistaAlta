@@ -81,7 +81,7 @@
                     {{ $razonSocial }}
                 </p>
 
-                <x-palette-receipt.sello class="mt-0.5">Nombre autorizado</x-palette-receipt.sello>
+                <x-palette-receipt.sello class="mt-0.5 bg-menta">Nombre autorizado</x-palette-receipt.sello>
             </div>
 
             <x-palette-receipt.rotulo class="mt-6">Cómo va el trámite</x-palette-receipt.rotulo>

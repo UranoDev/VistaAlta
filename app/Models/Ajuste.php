@@ -16,6 +16,11 @@ class Ajuste extends Model
     /** A qué celular se le avisa de cada solicitud nueva. */
     public const CELULAR_DEL_ADMIN = 'celular_del_admin';
 
+    /** Horario del permiso de trabajo en sábado, `HH:MM`. */
+    public const SABADO_DESDE = 'sabado_desde';
+
+    public const SABADO_HASTA = 'sabado_hasta';
+
     protected $primaryKey = 'clave';
 
     protected $keyType = 'string';

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Feriados;
 use App\Support\Sabados\AvisoDeSolicitud;
 use App\Support\Sabados\AvisoPorSms;
+use App\Support\Sabados\Horario;
 use App\Support\Sabados\RespuestaDeSolicitud;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -24,8 +25,6 @@ use Illuminate\View\View;
  */
 class SabadosController extends Controller
 {
-    public const HORARIO = 'de 7:00 a 13:00';
-
     public function index(Request $peticion): View
     {
         /** @var User|null $usuario */
@@ -34,12 +33,8 @@ class SabadosController extends Controller
         return view('pages.constructores', [
             'anio' => $anio = Feriados::anioVigente(),
             'obligatorios' => Feriados::obligatorios($anio),
-            'opcionales' => Feriados::opcionales($anio),
             'usuario' => $usuario,
-            // Los días ya pedidos: en su renglón se muestra el estado en vez del botón.
-            'pedidos' => collect($usuario?->autorizaciones()->get())
-                ->reject(fn (AutorizacionDeSabado $a): bool => $a->estado === EstadoDeAutorizacion::Rechazada)
-                ->mapWithKeys(fn (AutorizacionDeSabado $a): array => [$a->tipo->value.' '.$a->fecha->format('Y-m-d') => $a->estado->etiqueta()]),
+            'solicitadas' => $usuario?->autorizaciones()->vigentes()->reorder('fecha')->orderBy('id')->get() ?? collect(),
         ]);
     }
 
@@ -53,7 +48,7 @@ class SabadosController extends Controller
             'solicitudes' => AutorizacionDeSabado::query()
                 ->vigentes()
                 ->with('constructor')
-                ->orderByDesc('fecha')
+                ->orderBy('fecha')
                 ->orderBy('id')
                 ->get(),
         ]);
@@ -87,11 +82,18 @@ class SabadosController extends Controller
         return view('pages.constructores-solicitar', [
             'tipo' => $tipo,
             'dias' => $dias,
+            // Lo que esta persona ya pidió para lo mismo, con su estado; lo pasado no se lista.
+            'solicitadas' => $peticion->user('constructores')->autorizaciones()
+                ->where('tipo', $tipo)
+                ->vigentes()
+                ->reorder('fecha')
+                ->orderBy('id')
+                ->get(),
             'feriados' => array_map(fn (array $f): string => $f['fecha']->format('Y-m-d'), Feriados::obligatorios()),
             // La que llega desde el botón de un renglón; si no, el primer día que se
             // puede pedir a partir de mañana.
             'elegida' => $peticion->string('fecha')->toString() ?: (string) array_key_first($dias),
-            'horario' => self::HORARIO,
+            'horario' => Horario::de($tipo),
         ]);
     }
 

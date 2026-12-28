@@ -110,7 +110,7 @@ document.querySelectorAll('[data-en-este-momento]').forEach((tarjeta) => {
 });
 
 /*
- * Calendario del acceso de maquinaria: el campo de fecha del navegador no puede
+ * Calendario de las solicitudes de sábado y de maquinaria: el campo de fecha del navegador no puede
  * apagar días sueltos, así que se cambia por una cuadrícula donde solo se tocan
  * los que manda el servidor. Los feriados obligatorios salen tachados.
  */

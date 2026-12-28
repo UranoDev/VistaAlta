@@ -327,13 +327,19 @@ _Avoid_: Contratista, colono (el Colono es el propietario del padrón, que no ne
 El otro tipo de solicitud (`TipoDeAutorizacion`): de **lunes a viernes** que no sean
 feriado obligatorio, de 7:00 a 13:00, y la autoriza un Admin. Dice qué maquinaria entra.
 
+**Carta de No Adeudo**:
+Documento en PDF que un Admin emite para decir que una propiedad está al corriente hasta
+el fin del mes. Lleva folio (CNA012), 30 días de vigencia, **cadena original**, **sello
+digital** (Ed25519) y un QR a `/validar`. No se edita; se cancela. El sitio no lleva
+pagos: dice lo que declara quien la emite.
+
 **Configuración**:
 Pantalla del panel con lo que la Administración cambia sin tocar el servidor (tabla
 `ajustes`). Hoy: el celular que recibe un SMS por cada solicitud de un constructor, con
 un enlace de una hora que la autoriza sin entrar al panel.
 
 **Autorización de trabajo en sábado**:
-La solicitud de un Constructor para trabajar un sábado o un feriado opcional, de 7:00 a 13:00, sin
+La solicitud de un Constructor para trabajar un sábado, en el horario que diga **Configuración** (7:00 a 13:00 si no se cambia), sin
 herramientas mecánicas ni ruido excesivo; lo acepta con una casilla al pedirla. Nace
 pendiente y la Administración la autoriza o la rechaza desde el panel, que le avisa por
 correo. No se puede pedir un sábado que sea feriado obligatorio.
@@ -342,8 +348,7 @@ _Avoid_: Permiso abierto (cada solicitud es de un solo día)
 **Feriado obligatorio**:
 Día de descanso obligatorio (art. 74 de la Ley Federal del Trabajo) en el que el
 fraccionamiento no admite ninguna actividad de obra: ni trabajadores, ni entrega de
-material, ni ingreso de maquinaria. Los **feriados opcionales** se listan en
-`/constructores`, pero no cierran la obra. Se generan por año en
+material, ni ingreso de maquinaria. Los **feriados opcionales** no cierran la obra. Se generan por año en
 **Configuración** (tabla `feriados`, reglas en `App\Support\CalendarioDeFeriados`); ahí un
 opcional puede pasarse a obligatorio. Por regla del fraccionamiento también son obligatorios
 Viernes Santo, Sábado Santo, Día de las Madres, 2 de noviembre, 24 y 31 de diciembre.

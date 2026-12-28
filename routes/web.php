@@ -9,6 +9,7 @@ use App\Http\Controllers\RegistroDePropietariosController;
 use App\Http\Controllers\ReporteFinancieroController;
 use App\Http\Controllers\SabadosController;
 use App\Http\Controllers\SabadosCuentaController;
+use App\Http\Controllers\ValidarCartaController;
 use App\Http\Controllers\VigilanciaController;
 use App\Http\Middleware\SoloConstructores;
 use Illuminate\Support\Facades\Route;
@@ -185,6 +186,18 @@ Route::post('/constructores/entrar/reenviar', [SabadosCuentaController::class, '
     ->middleware('throttle:5,10')
     ->name('constructores.entrar.reenviar');
 Route::post('/constructores/salir', [SabadosCuentaController::class, 'salir'])->name('constructores.salir');
+
+// Validación de una Carta de No Adeudo: el destino del QR, o folio y final del sello.
+Route::get('/validar', [ValidarCartaController::class, 'formulario'])->name('validar');
+Route::post('/validar', [ValidarCartaController::class, 'buscar'])->middleware('throttle:10,10')->name('validar.buscar');
+Route::get('/validar/{codigo}', [ValidarCartaController::class, 'ver'])
+    ->where('codigo', '[A-Za-z0-9]{32}')
+    ->middleware('throttle:60,10')
+    ->name('validar.carta');
+Route::get('/validar/{codigo}/pdf', [ValidarCartaController::class, 'pdf'])
+    ->where('codigo', '[A-Za-z0-9]{32}')
+    ->middleware('throttle:20,10')
+    ->name('validar.pdf');
 
 // El enlace del SMS a la Administración: dura una hora y autoriza sin sesión.
 Route::get('/a/{token}', [EnlaceDeAutorizacionController::class, 'mostrar'])

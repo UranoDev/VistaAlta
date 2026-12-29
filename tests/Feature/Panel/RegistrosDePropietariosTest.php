@@ -9,10 +9,14 @@ use App\Enums\SituacionDelLote;
 use App\Filament\Resources\RegistrosDePropietarios\Pages\ListRegistrosDePropietarios;
 use App\Filament\Resources\RegistrosDePropietarios\RegistrosDePropietariosResource;
 use App\Filament\Resources\RegistrosDePropietarios\Widgets\ResumenDeRegistros;
+use App\Mail\ConfirmacionDeRegistro;
 use App\Models\RegistroDePropietario;
 use App\Models\User;
+use App\Support\Otp\ArrayOtpSender;
+use App\Support\Otp\OtpSender;
 use App\Support\Registro\ListaCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
@@ -40,6 +44,77 @@ class RegistrosDePropietariosTest extends TestCase
             ->assertCanSeeTableRecords([$registro])
             ->assertSee('Marta Ejemplo')
             ->assertSee('Margarita 128');
+    }
+
+    public function test_reenvia_el_correo_de_verificacion_a_quien_no_ha_verificado(): void
+    {
+        Mail::fake();
+        $this->actingAs(User::factory()->create());
+
+        $pendiente = RegistroDePropietario::factory()->create(['correo' => 'marta@correo.com', 'correo_verificado_en' => null]);
+        $verificado = RegistroDePropietario::factory()->create(['correo' => 'luis@correo.com', 'correo_verificado_en' => now()]);
+
+        Livewire::test(ListRegistrosDePropietarios::class)
+            ->assertTableActionHidden('reenviarCorreo', $verificado)
+            ->callTableAction('reenviarCorreo', $pendiente)
+            ->assertNotified('Correo enviado')
+            // Dos seguidos no: hay que esperar.
+            ->callTableAction('reenviarCorreo', $pendiente);
+
+        Mail::assertSent(ConfirmacionDeRegistro::class, 1);
+        Mail::assertSent(ConfirmacionDeRegistro::class, fn (ConfirmacionDeRegistro $m): bool => $m->hasTo('marta@correo.com'));
+        $this->assertNull($pendiente->fresh()->correo_verificado_en);
+    }
+
+    public function test_manda_por_sms_un_enlace_que_verifica_el_celular(): void
+    {
+        $sms = new class implements OtpSender
+        {
+            /** @var list<string> */
+            public array $textos = [];
+
+            public function send(string $telefono, string $codigo): void {}
+
+            public function mensaje(string $telefono, string $texto): void
+            {
+                $this->textos[] = $texto;
+            }
+        };
+        $this->app->instance(OtpSender::class, $sms);
+        $this->actingAs(User::factory()->create());
+
+        $pendiente = RegistroDePropietario::factory()->create(['telefono' => '5511112222', 'telefono_verificado_en' => null]);
+        $verificado = RegistroDePropietario::factory()->create(['telefono_verificado_en' => now()]);
+
+        Livewire::test(ListRegistrosDePropietarios::class)
+            ->assertTableActionHidden('enviarSms', $verificado)
+            ->callTableAction('enviarSms', $pendiente)
+            ->assertNotified('SMS enviado');
+
+        $this->assertCount(1, $sms->textos);
+        $this->assertLessThanOrEqual(160, strlen($sms->textos[0]));
+        preg_match('#/c/\d+/[A-Za-z0-9]{20}#', $sms->textos[0], $enlace);
+
+        // Abrirlo no verifica; el botón sí.
+        $this->get($enlace[0])->assertOk()->assertSee('Verificar mi celular');
+        $this->assertNull($pendiente->fresh()->telefono_verificado_en);
+        $this->post($enlace[0])->assertRedirect('/registro/confirmar');
+        $this->assertNotNull($pendiente->fresh()->telefono_verificado_en);
+
+        $this->get('/c/'.$pendiente->id.'/'.str_repeat('a', 20))->assertNotFound();
+    }
+
+    public function test_el_enlace_del_sms_vence(): void
+    {
+        $registro = RegistroDePropietario::factory()->create(['telefono_verificado_en' => null]);
+        $registro->forceFill([
+            'telefono_enlace_hash' => hash('sha256', str_repeat('a', 20)),
+            'telefono_enlace_expira_en' => now()->subMinute(),
+        ])->save();
+
+        $this->post('/c/'.$registro->id.'/'.str_repeat('a', 20));
+
+        $this->assertNull($registro->fresh()->telefono_verificado_en);
     }
 
     public function test_se_busca_por_calle_y_numero_nombre_o_telefono(): void

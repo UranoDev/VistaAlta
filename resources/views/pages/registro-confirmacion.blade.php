@@ -5,7 +5,7 @@
     - `pendiente`: las dos verificaciones, cada una con su código, su estado y su
       reenvío. **Son dos verificaciones separadas**: el correo recibe un código y
       un enlace, el celular un código por SMS, y una no verifica a la otra.
-    - `enlace`: se llegó desde el correo; falta tocar el botón. El GET nunca
+    - `enlace`: se llegó desde el correo o desde el SMS; falta tocar el botón. El GET nunca
       verifica, porque los antivirus abren los enlaces de los correos.
     - `enlace-vencido` y `enlace-invalido`: el enlace ya no sirve.
 --}}
@@ -16,6 +16,7 @@
     $enviados = $enviados ?? ['correo' => true, 'telefono' => true];
     $destinos = $destinos ?? ['correo' => null, 'telefono' => null];
     $medios = $medios ?? ['correo', 'telefono'];
+    $porVerificar = ($medio ?? 'correo') === 'telefono' ? 'celular' : 'correo';
     $completo = collect($medios)->every(fn ($medio) => $verificado[$medio]);
     $titulos = ['correo' => 'Correo', 'telefono' => 'Celular'];
     $encabezado = count($medios) === 1
@@ -35,7 +36,7 @@
               :noindex="true">
 
     <x-palette-receipt.seccion rotulo="Registro de propietarios" :titulo="match ($estado) {
-        'enlace' => 'Verifica tu correo',
+        'enlace' => 'Verifica tu '.$porVerificar,
         'enlace-vencido', 'enlace-invalido' => 'Este enlace ya no sirve',
         default => $completo ? 'Tu registro quedó verificado' : $encabezado,
     }">
@@ -44,8 +45,8 @@
             <x-palette-receipt.tarjeta>
                 <form method="POST" action="{{ $accion }}" class="flex flex-col gap-4" data-una-vez>
                     @csrf
-                    <p class="text-grafito/85">Toca el botón para verificar tu correo.</p>
-                    <x-palette-receipt.boton type="submit" class="w-full min-h-14 text-base">Verificar mi correo</x-palette-receipt.boton>
+                    <p class="text-grafito/85">Toca el botón para verificar tu {{ $porVerificar }}.</p>
+                    <x-palette-receipt.boton type="submit" class="w-full min-h-14 text-base">Verificar mi {{ $porVerificar }}</x-palette-receipt.boton>
                 </form>
             </x-palette-receipt.tarjeta>
 
@@ -59,7 +60,7 @@
 
         @elseif ($estado === 'enlace-invalido')
             <x-palette-receipt.nota variante="aviso">
-                Revisa que hayas copiado la dirección completa del correo. Si sigue sin abrir, escríbenos a
+                Revisa que hayas copiado la dirección completa del enlace. Si sigue sin abrir, escríbenos a
                 <a href="mailto:{{ $contacto }}" class="font-medium underline underline-offset-2">{{ $contacto }}</a>.
             </x-palette-receipt.nota>
 

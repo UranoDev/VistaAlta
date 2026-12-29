@@ -54,7 +54,7 @@ use LogicException;
     'emergencia_nombre', 'emergencia_telefono',
     'aceptado_en', 'aviso_version',
 ])]
-#[Hidden(['correo_codigo_hash', 'correo_enlace_hash', 'telefono_codigo_hash'])]
+#[Hidden(['correo_codigo_hash', 'correo_enlace_hash', 'telefono_codigo_hash', 'telefono_enlace_hash'])]
 class RegistroDePropietario extends Model implements Verificable
 {
     /** @use HasFactory<RegistroDePropietarioFactory> */
@@ -75,6 +75,7 @@ class RegistroDePropietario extends Model implements Verificable
             'correo_verificado_por' => MedioDeConfirmacion::class,
             'telefono_expira_en' => 'datetime',
             'telefono_enviado_en' => 'datetime',
+            'telefono_enlace_expira_en' => 'datetime',
             'telefono_verificado_en' => 'datetime',
             'validado_en' => 'datetime',
         ];

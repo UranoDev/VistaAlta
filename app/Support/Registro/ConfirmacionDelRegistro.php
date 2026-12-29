@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Registro;
 
 use App\Enums\MedioDeConfirmacion;
+use App\Models\RegistroDePropietario;
 use App\Exceptions\LimiteDeEnvioDeOtpExcedido;
 use App\Mail\ConfirmacionDeRegistro;
 use App\Support\Otp\LimiteDeEnvioDeOtp;
@@ -52,6 +53,9 @@ class ConfirmacionDelRegistro
 
     /** Cuánto dura el código del SMS. Se escribe al momento, así que es corto. */
     public const VIGENCIA_SMS_MINUTOS = 15;
+
+    /** Cuánto dura el enlace que se manda por SMS desde el panel. */
+    public const VIGENCIA_ENLACE_SMS_HORAS = 24;
 
     public const MAX_INTENTOS = 5;
 
@@ -141,6 +145,57 @@ class ConfirmacionDelRegistro
         $salio = $this->intentar(fn () => $this->sms->send($registro->telefono, $codigo));
 
         return $salio && $this->llegaDeVerdad(config('services.otp.channel'));
+    }
+
+    /**
+     * Un SMS con un enlace que verifica el celular desde cualquier aparato, para
+     * quien ya no tiene abierta la pantalla donde se escribe el código.
+     *
+     * @throws LimiteDeEnvioDeOtpExcedido Si se agotó el tope de SMS.
+     */
+    public function emitirEnlaceDeTelefono(RegistroDePropietario $registro): bool
+    {
+        $this->limite->consumir($registro->telefono);
+
+        $token = Str::random(20);
+
+        $registro->forceFill([
+            'telefono_enlace_hash' => hash('sha256', $token),
+            'telefono_enlace_expira_en' => now()->addHours(self::VIGENCIA_ENLACE_SMS_HORAS),
+            'telefono_enviado_en' => now(),
+        ])->save();
+
+        // El dominio sale de APP_URL, no de la petición. Sin acentos, para que quepa en un SMS.
+        $enlace = rtrim((string) config('app.url'), '/').route('registro.celular', ['registro' => $registro->id, 'token' => $token], false);
+
+        $salio = $this->intentar(fn () => $this->sms->mensaje($registro->telefono, 'Vista Alta: para verificar tu celular abre '.$enlace));
+
+        return $salio && $this->llegaDeVerdad(config('services.otp.channel'));
+    }
+
+    public function enlaceDeTelefonoCorresponde(RegistroDePropietario $registro, string $token): bool
+    {
+        return $registro->telefono_enlace_hash !== null
+            && hash_equals($registro->telefono_enlace_hash, hash('sha256', $token));
+    }
+
+    public function verificarTelefonoConEnlace(RegistroDePropietario $registro, string $token): bool
+    {
+        if (! $this->enlaceDeTelefonoCorresponde($registro, $token)) {
+            return false;
+        }
+
+        if ($registro->telefonoVerificado()) {
+            return true;
+        }
+
+        if ($registro->telefono_enlace_expira_en?->isPast() ?? true) {
+            return false;
+        }
+
+        $registro->forceFill(['telefono_verificado_en' => now()])->save();
+
+        return true;
     }
 
     public function verificarCorreoConCodigo(Model&Verificable $registro, string $codigo): bool

@@ -231,6 +231,37 @@ class RegistroDePropietariosController extends Controller
         return $this->seguirConElRegistro($peticion, $registro);
     }
 
+    /** El enlace del SMS: como el del correo, el GET solo muestra el botón. */
+    public function celular(Request $peticion, RegistroDePropietario $registro, string $token): View|Response|RedirectResponse
+    {
+        if (! $this->confirmacion->enlaceDeTelefonoCorresponde($registro, $token)) {
+            return response()->view('pages.registro-confirmacion', ['estado' => 'enlace-invalido'], 404);
+        }
+
+        if ($registro->telefonoVerificado()) {
+            return $this->seguirConElRegistro($peticion, $registro);
+        }
+
+        if ($registro->telefono_enlace_expira_en?->isPast() ?? true) {
+            return view('pages.registro-confirmacion', ['estado' => 'enlace-vencido']);
+        }
+
+        return view('pages.registro-confirmacion', [
+            'estado' => 'enlace',
+            'medio' => 'telefono',
+            'accion' => route('registro.celular.confirmar', ['registro' => $registro->id, 'token' => $token]),
+        ]);
+    }
+
+    public function confirmarCelular(Request $peticion, RegistroDePropietario $registro, string $token): RedirectResponse
+    {
+        if (! $this->confirmacion->verificarTelefonoConEnlace($registro, $token)) {
+            return redirect()->route('registro.celular', ['registro' => $registro->id, 'token' => $token]);
+        }
+
+        return $this->seguirConElRegistro($peticion, $registro);
+    }
+
     /**
      * Quien tocó el enlace del correo demostró que controla ese correo, y con eso
      * se le abre la pantalla de este registro: aunque haya llegado desde otro

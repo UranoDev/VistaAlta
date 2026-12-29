@@ -141,6 +141,15 @@ Route::post('/registro/confirmar/{registro}/{token}', [RegistroDePropietariosCon
     ->where(['registro' => '[0-9]+', 'token' => '[A-Za-z0-9]{40}'])
     ->middleware('throttle:20,10')
     ->name('registro.enlace.confirmar');
+// El enlace que la Administración manda por SMS; corto para que quepa en un mensaje.
+Route::get('/c/{registro}/{token}', [RegistroDePropietariosController::class, 'celular'])
+    ->where(['registro' => '[0-9]+', 'token' => '[A-Za-z0-9]{20}'])
+    ->middleware('throttle:60,10')
+    ->name('registro.celular');
+Route::post('/c/{registro}/{token}', [RegistroDePropietariosController::class, 'confirmarCelular'])
+    ->where(['registro' => '[0-9]+', 'token' => '[A-Za-z0-9]{20}'])
+    ->middleware('throttle:20,10')
+    ->name('registro.celular.confirmar');
 
 /*
  * Autorización de trabajo en sábado. Se comparte como enlace y no está en el menú.

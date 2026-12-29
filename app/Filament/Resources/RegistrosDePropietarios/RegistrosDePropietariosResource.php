@@ -9,6 +9,8 @@ use App\Enums\MedioDeConfirmacion;
 use App\Filament\Resources\RegistrosDePropietarios\Pages\ListRegistrosDePropietarios;
 use App\Models\LoteRegistrado;
 use App\Models\RegistroDePropietario;
+use App\Exceptions\LimiteDeEnvioDeOtpExcedido;
+use App\Support\Registro\ConfirmacionDelRegistro;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -279,6 +281,62 @@ class RegistrosDePropietariosResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 ViewAction::make()->label('Ver')->slideOver(),
+
+                Action::make('reenviarCorreo')
+                    ->label('Reenviar correo')
+                    ->icon(Heroicon::OutlinedEnvelope)
+                    ->color('gray')
+                    ->visible(fn (RegistroDePropietario $record): bool => $record->tieneCorreo() && ! $record->correoVerificado())
+                    ->requiresConfirmation()
+                    ->modalHeading('Reenviar el correo de verificación')
+                    ->modalDescription(fn (RegistroDePropietario $record): string => "Se manda a {$record->correo} un código y un enlace nuevos. Los anteriores dejan de servir.")
+                    ->modalSubmitActionLabel('Enviar')
+                    ->action(function (RegistroDePropietario $record): void {
+                        $confirmacion = app(ConfirmacionDelRegistro::class);
+                        $espera = $confirmacion->esperaParaReenviar($record, 'correo');
+
+                        if ($espera > 0) {
+                            Notification::make()->title("Espera {$espera} segundos para reenviarlo.")->warning()->send();
+
+                            return;
+                        }
+
+                        $confirmacion->emitirCorreo($record)
+                            ? Notification::make()->title('Correo enviado')->success()->send()
+                            : Notification::make()->title('No se pudo enviar el correo')->danger()->send();
+                    }),
+
+                Action::make('enviarSms')
+                    ->label('Enviar SMS')
+                    ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                    ->color('gray')
+                    ->visible(fn (RegistroDePropietario $record): bool => $record->tieneTelefono() && ! $record->telefonoVerificado())
+                    ->requiresConfirmation()
+                    ->modalHeading('Enviar el SMS de verificación')
+                    ->modalDescription(fn (RegistroDePropietario $record): string => "Se manda a {$record->telefono} un enlace que verifica el celular. Dura 24 horas.")
+                    ->modalSubmitActionLabel('Enviar')
+                    ->action(function (RegistroDePropietario $record): void {
+                        $confirmacion = app(ConfirmacionDelRegistro::class);
+                        $espera = $confirmacion->esperaParaReenviar($record, 'telefono');
+
+                        if ($espera > 0) {
+                            Notification::make()->title("Espera {$espera} segundos para reenviarlo.")->warning()->send();
+
+                            return;
+                        }
+
+                        try {
+                            $salio = $confirmacion->emitirEnlaceDeTelefono($record);
+                        } catch (LimiteDeEnvioDeOtpExcedido) {
+                            Notification::make()->title('Ya se mandaron demasiados SMS a ese celular. Intenta más tarde.')->warning()->send();
+
+                            return;
+                        }
+
+                        $salio
+                            ? Notification::make()->title('SMS enviado')->success()->send()
+                            : Notification::make()->title('No se pudo enviar el SMS')->danger()->send();
+                    }),
 
                 // Solo con el correo y el celular ya verificados: validar un registro
                 // cuyo contacto no se pudo comprobar no tendría a quién avisarle.

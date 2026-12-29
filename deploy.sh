@@ -92,9 +92,12 @@ fi
 
 # Extensiones sin las cuales algo truena en producción y no aquí: pdo_mysql (la base),
 # mbstring y openssl (Laravel), curl (el SMS), fileinfo y zip (el ZIP de datos:entregar).
+# La lista se guarda antes de buscar: con `pipefail`, `php -m | grep -q` falla a veces
+# aunque la extensión esté, porque grep cierra la tubería mientras PHP sigue escribiendo.
+MODULOS="$("$PHP" -m)"
 FALTAN=""
 for extension in pdo_mysql mbstring openssl curl fileinfo zip; do
-    if ! "$PHP" -m | grep -qi "^${extension}$"; then
+    if ! grep -qi "^${extension}$" <<<"$MODULOS"; then
         FALTAN="$FALTAN $extension"
     fi
 done
